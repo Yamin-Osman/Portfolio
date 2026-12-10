@@ -21,7 +21,7 @@ Almost every change is an edit to **`data/site.json`**. Commit and push, and Git
 | --- | --- |
 | Log progress on a project | Add an entry to the top of `log` (`date` as `YYYY-MM-DD` or `YYYY-MM`, `project` id, one-line `text`) |
 | Change the "Right now" lines | `now` |
-| Add a project | Add an object to `projects`: `id`, `category` (`solar`, `coursework` or `personal`), `title`, `dates`, `status`, `summary`, `role`, `tags`, `sections` |
+| Add a project | Add an object to `projects`: `id`, `category` (`solar`, `coursework`, `ewb` or `personal`), `title`, `dates`, `status`, `summary`, `role`, `tags`, `sections` |
 | Tick off a RISC-V stage | Set `done: true` on that item in the project's `roadmap` |
 | Add a skill or change a level | `skills` (levels 1–4: Learning, Working, Comfortable, Strong) and list the project ids that used it |
 | Add drawings or photos | Put the file in `assets/<project>/` and add it to the project's `gallery` (and `thumb` for the homepage) |

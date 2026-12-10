@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Yamin Osman</title>
-<meta name="claude:search" content="Personal site of an engineering student who writes embedded firmware and is building a RISC-V CPU. The centrepiece is an interactive radial skill graph on a dotted canvas: pan, zoom and tap a skill to see its level and the projects that used it. Below are projects grouped by solar car, coursework and personal, and a dated notebook. Monospace, light, colour-coded like a node graph or skill tree.">
+<meta name="claude:search" content="Personal site of an engineering student who writes embedded firmware and is building a RISC-V CPU. The centrepiece is an interactive radial skill graph drawn as a glowing constellation over a starfield: pan, zoom and tap a skill to see its level and the projects that used it. Below are projects grouped by solar car, coursework and personal, and a dated notebook. Dark space theme, monospace, colour-coded like a node graph or skill tree.">
 <meta name="description" content="Yamin Osman: engineering student at McMaster. Solar car firmware, a RISC-V CPU in Verilog, and notes on what I'm building.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,9 +13,10 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
+<canvas id="stars" aria-hidden="true"></canvas>
 <header class="top">
   <a class="home" href="#">yamin osman</a>
-  <nav aria-label="Sections"><a href="#graph">skills</a><a href="#projects">projects</a><a href="#notebook">notebook</a></nav>
+  <nav aria-label="Sections"><a href="#graph">skills</a><a href="#projects">projects</a><a href="#notebook">log</a></nav>
 </header>
 
 <main id="home">
@@ -25,10 +26,11 @@
   </section>
 
   <section id="graph" class="graph-sec">
+    <p class="lead-in wrap" id="graph-lead"></p>
     <div class="graph" id="tree" tabindex="-1">
       <svg id="tree-svg" aria-label="Skill graph"></svg>
       <div class="hud">
-        <span>drag to pan · scroll or pinch to zoom</span>
+        <span>drag to look around, scroll or pinch to zoom</span>
         <span class="legend" id="legend"></span>
         <button id="reset" type="button">reset</button>
       </div>
@@ -38,14 +40,14 @@
   </section>
 
   <section id="projects" class="wrap">
-    <h2>projects</h2>
+    <h2>stuff I've built</h2>
     <div class="chips" id="filters" role="tablist"></div>
     <div id="plist"></div>
   </section>
 
   <section id="notebook" class="wrap">
-    <h2>notebook</h2>
-    <p class="sub">small updates as things get built, newest first</p>
+    <h2>log</h2>
+    <p class="sub">little updates as stuff gets built, newest at the top</p>
     <ol class="notes" id="notes"></ol>
   </section>
 </main>

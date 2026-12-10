@@ -5,7 +5,7 @@
     "role": "Embedded firmware and digital design",
     "school": "Engineering I at McMaster University, heading into Electrical / Computer Engineering",
     "intro": "I write firmware for the McMaster Solar Car team and build hardware projects on the side, currently an RV32I RISC-V CPU in Verilog. Every project here has the story behind it: what I tried, what broke, and what I'd change.",
-    "status": "I'm looking for a Summer 2027 internship in firmware, hardware or validation.",
+    "status": "Looking for a Summer 2027 internship in firmware, hardware or validation. If you have something, I'd love to hear about it.",
     "location": "Hamilton, Ontario",
     "links": [
       {
@@ -24,18 +24,23 @@
     ],
     "hometown": "Saskatoon",
     "about": [
-      "I'm a first-year engineering student at McMaster, originally from Saskatoon, heading into electrical or computer engineering. Most of my time outside class goes to the McMaster Solar Car team, where I write firmware, and to a RISC-V CPU I'm building in Verilog.",
-      "I like the layer where code meets hardware: drivers, buses, test rigs, and working out why a chip is ignoring you. This site is where I keep my projects and what I learned building them."
+      "I'm in first-year engineering at McMaster (originally from Saskatoon), and I'm planning to go into electrical or computer engineering.",
+      "Most of my free time goes into the McMaster Solar Car team, where I'm on firmware, and a RISC-V CPU I'm building in Verilog. I like anything where code has to talk to real hardware, especially when it doesn't work the first time.",
+      "This is where I keep the stuff I've built and what I learned along the way. It's a work in progress, like most of the projects on it."
     ]
   },
   "now": [
     {
       "project": "dib-port",
-      "text": "Moving the solar car's Driver Interface Board to ESP-IDF. The drivers are merged; SIL and HIL testing come next, once the boards are assembled."
+      "text": "Porting the solar car's driver interface board to ESP-IDF. My drivers got merged, so next up is SIL and HIL testing once the boards are built."
     },
     {
       "project": "riscv-cpu",
-      "text": "Building a RISC-V CPU. The ALU and counter pass their testbenches, and the register file is next."
+      "text": "The ALU and counter are done and passing their testbenches. Register file is next."
+    },
+    {
+      "project": "ewb-occupancy",
+      "text": "Working out an occupancy sensor with my EWB team so the Hatch Centre stops powering empty rooms."
     }
   ],
   "categories": [
@@ -48,6 +53,10 @@
       "label": "Coursework"
     },
     {
+      "id": "ewb",
+      "label": "EWB"
+    },
+    {
       "id": "personal",
       "label": "Personal"
     }
@@ -56,11 +65,11 @@
     {
       "id": "dib-port",
       "category": "solar",
-      "title": "Driver Interface Board: Arduino to ESP-IDF",
+      "title": "Driver interface board: Arduino to ESP-IDF",
       "dates": "Nov 2026 – present",
       "status": "In progress",
-      "summary": "Moving the solar car's Driver Interface Board (DIB) from Arduino to ESP-IDF and FreeRTOS, designed so every driver can be tested before the boards exist.",
-      "role": "I'm the firmware architect for the port and responsible for its SIL and HIL testing. My config, ADC and DAC work has been merged.",
+      "summary": "Moving the solar car's driver interface board off Arduino and onto ESP-IDF, so we can actually test the firmware before the hardware exists.",
+      "role": "I'm the firmware architect on this one, and I'm in charge of SIL and HIL testing for the board. The config, ADC and DAC code I wrote is merged.",
       "tags": [
         "ESP-IDF",
         "FreeRTOS",
@@ -72,28 +81,28 @@
       "sections": [
         {
           "h": "Why",
-          "p": "The Arduino framework hides how the ESP32 peripherals work, makes timing hard to reason about, and gives no way to test code without the car. Moving to ESP-IDF makes every driver explicit and testable on a laptop."
+          "p": "Arduino is great for getting started, but it hides a lot of what the ESP32 is actually doing, and there was no way to test anything without the car. ESP-IDF makes everything explicit, and it means we can run the firmware on a laptop."
         },
         {
           "h": "What I've done",
           "list": [
-            "Mapped the board's 21-signal ESP32 pinout (SPI, CAN, I2C, PWM, switch inputs) from the schematics, checking the strapping-pin and input-only pin rules, and wrote the GPIO setup. It boots in QEMU.",
-            "Ported the ADS1118 16-bit ADC driver to the ESP-IDF SPI master driver.",
-            "Wrote the MCP4822 dual DAC driver that generates the throttle and regen voltages: 2x gain so the output can reach the motor controller's 4.5 V limit through a 1.47x op-amp stage, a software clamp at code 3061, data masked to 12 bits, and 0 V on both channels at start-up.",
-            "Set safe boot states for the CAN transceiver's shutdown pin and the USB-C power switch from their datasheets.",
-            "Built the QEMU + pytest SIL pipeline so firmware is checked before it touches hardware. HIL testing starts when the boards are assembled."
+            "Went through the schematics and mapped all 21 signals on the ESP32 (SPI, CAN, I2C, PWM and the switch inputs), checking which pins are strapping or input-only. Wrote the GPIO setup and got it booting in QEMU.",
+            "Ported the ADS1118 ADC driver over to ESP-IDF's SPI master driver.",
+            "Wrote the MCP4822 DAC driver that sets the throttle and regen voltages. It runs at 2x gain so the output can reach the motor controller's 4.5 V max after a 1.47x op-amp stage, clamps at code 3061 in software, masks data to 12 bits and starts both channels at 0 V.",
+            "Set the safe boot states for the CAN transceiver's shutdown pin and the USB-C power switch.",
+            "Set up QEMU + pytest so the firmware gets tested before it goes anywhere near a board. HIL testing starts once the boards are assembled."
           ]
         },
         {
-          "h": "Bug I caught",
-          "p": "Checking the old ADC code against the ADS1118 datasheet, I found the config register's NOP field was written to the wrong bit, so the chip ignored every configuration write. I also flagged the SPI mode (0 vs 1); the lead kept mode 0 because it works with our hardware."
+          "h": "A bug I found",
+          "p": "While checking the old ADC code against the ADS1118 datasheet, I noticed the NOP field in the config register was being written to the wrong bit. So the chip was ignoring every single config write. I also brought up the SPI mode (0 vs 1), but we kept mode 0 since it works with our hardware."
         },
         {
-          "h": "Design decisions",
+          "h": "How it's set up",
           "list": [
-            "One SPI bus shared by the ADC and DAC, each with its own chip select.",
-            "Bit packing and unit conversion live in pure functions that are tested on a PC; only the SPI calls need the board.",
-            "QEMU can't emulate the ADC or DAC, so the drivers sit behind one API with two backends chosen at build time: the real chips, or simulated ones for SIL."
+            "The ADC and DAC share one SPI bus, each with its own chip select.",
+            "The math (bit packing, unit conversions) lives in plain functions I can test on my laptop. Only the SPI calls actually need the board.",
+            "QEMU can't emulate the ADC or DAC, so the drivers have two backends picked at build time: the real chips, or fake ones for SIL."
           ]
         }
       ],
@@ -102,11 +111,11 @@
     {
       "id": "bms-can",
       "category": "solar",
-      "title": "Battery CAN parsing and fault detection",
+      "title": "Battery CAN parsing and fault warnings",
       "dates": "Nov – Dec 2026",
       "status": "Done",
-      "summary": "C++ firmware that decodes the battery management system's CAN frames and raises critical warnings on the driver display.",
-      "role": "I wrote the parser and the fault checks, and tested them by injecting simulated CAN traffic.",
+      "summary": "C++ code that reads the battery management system's CAN messages and puts a warning on the driver display when something's wrong.",
+      "role": "I wrote the parser and the fault checks, then tested them by faking CAN traffic.",
       "tags": [
         "C++",
         "CAN",
@@ -117,15 +126,15 @@
         {
           "h": "What I did",
           "list": [
-            "Decoded the BMS fault flags, peak temperature, and high and low cell voltage (0.1 mV per bit) from CAN.",
-            "Found and fixed a frame-length bug: the length was set to 4 bytes instead of 8, so half of every battery message was dropped.",
-            "Raised critical warnings on BMS diagnostic faults, temperature above 55 °C, and cell voltage above 4.18 V or below 2.901 V.",
-            "Tested in PecanView by injecting simulated CAN messages at the boundary values to check fault handling, error propagation and the display."
+            "Decoded the fault flags, peak temperature, and high and low cell voltage (0.1 mV per bit).",
+            "Found a bug where the frame length was set to 4 bytes instead of 8, so half of every battery message was just getting dropped. Fixed it.",
+            "Added critical warnings for BMS faults, anything over 55 °C, and cell voltages above 4.18 V or below 2.901 V.",
+            "Tested it in PecanView by injecting fake CAN messages right at those limits."
           ]
         },
         {
-          "h": "Merging with the team",
-          "p": "While my PR was open, a teammate moved every CAN ID into a shared header. I merged main into my branch, kept the shared layout, moved my 8-byte fix into the new file as its own commit, reviewed the auto-merged files, removed a stray edit, and confirmed it compiled."
+          "h": "Dealing with a merge conflict",
+          "p": "While my PR was open, a teammate moved all the CAN IDs into a shared header. I merged main into my branch, kept their layout, moved my 8-byte fix into the new file as its own commit, cleaned up a stray edit and made sure everything still compiled."
         }
       ],
       "links": []
@@ -133,11 +142,11 @@
     {
       "id": "lighting",
       "category": "solar",
-      "title": "12 V lighting controller schematic",
+      "title": "12 V lighting controller",
       "dates": "Aug 2026",
       "status": "Done",
-      "summary": "My Electrical Team design-challenge entry: a lighting controller for the car's turn signals, hazards, brake lights and headlights, with per-lamp fusing and current sensing.",
-      "role": "Solo design, drawn in EasyEDA Pro.",
+      "summary": "My entry for the Solar Car electrical team's design challenge. A controller for the turn signals, hazards, brake lights and headlights, with a fuse on every lamp and current sensing.",
+      "role": "Designed it myself in EasyEDA Pro. My brother (a 3rd-year EE) helped me sanity check things along the way.",
       "tags": [
         "EasyEDA Pro",
         "ATmega328P",
@@ -147,50 +156,103 @@
       ],
       "sections": [
         {
-          "h": "How I got there",
+          "h": "How I got here",
           "list": [
-            "Started from a hand sketch with separate switches for each circuit.",
-            "Compared mechanical relays (contacts, no way to measure lamp current), individual MOSFETs (more gate wiring, many parts) and a two-channel driver (left the brake and headlights without current sensing).",
-            "Chose the VNQ5E050AK-E four-channel automotive high-side driver: switching, overcurrent and thermal protection and current sensing in one part, driven from logic pins."
+            "Started with a rough hand sketch where every circuit had its own switch.",
+            "Looked at relays (mechanical, and no easy way to measure current), separate MOSFETs (lots of extra gate wiring) and a two-channel driver (then the brake lights and headlights couldn't be current-sensed).",
+            "Ended up with the VNQ5E050AK-E, a four-channel automotive high-side driver that does the switching, protection and current sensing in one chip."
           ]
         },
         {
           "h": "The design",
           "list": [
-            "ATmega328P reads an ON-OFF-ON turn selector, hazard and headlight switches and the brake pedal, and flashes the signals in software.",
-            "A 12 V to 5 V DC/DC converter powers the logic from the main battery.",
-            "Each lamp has its own fuse (2 A per 16 W headlight, 1 A per 6 W brake or signal lamp) so one short doesn't take out its pair, plus a 10 A main fuse.",
-            "18 AWG for the headlights and 20 AWG for the rest: about 0.14 V (1.2%) and 0.083 V (0.7%) drop over a 5 m round trip."
+            "An ATmega328P reads the turn selector, the hazard and headlight switches and the brake pedal, and blinks the signals in software.",
+            "A 12 V to 5 V converter powers the logic off the main battery.",
+            "Every lamp gets its own fuse (2 A for each 16 W headlight, 1 A for each 6 W brake or signal light), so one short doesn't take out its partner. There's also a 10 A main fuse.",
+            "18 AWG wire for the headlights and 20 AWG for everything else, which works out to about 0.14 V and 0.083 V of drop over a 5 m round trip."
           ]
         },
         {
           "h": "What I'd change",
-          "p": "Every light depends on the MCU, so a fail-safe path for the brake and headlights would remove that single point of failure. The current sensing also can't tell which side's lamp failed, and PWM would add brightness control."
+          "p": "Right now every light depends on the MCU, which makes it a single point of failure, so I'd add a backup path for the brake lights and headlights. The current sensing also can't tell you which side's bulb died, and PWM dimming would be nice to have."
         }
       ],
       "links": [],
       "gallery": [
         {
           "src": "assets/lighting/lighting_schematic-1.png",
-          "caption": "Final schematic (EasyEDA Pro)",
+          "caption": "The final schematic",
           "pdf": "assets/lighting/lighting_schematic.pdf"
         },
         {
           "src": "assets/lighting/initial_sketch.jpg",
-          "caption": "The first hand sketch"
+          "caption": "My first hand sketch"
         }
       ],
       "thumb": "assets/lighting/lighting_schematic-1.png"
     },
     {
+      "id": "ewb-occupancy",
+      "category": "ewb",
+      "title": "Hatch occupancy sensor",
+      "dates": "Nov 2026 – present",
+      "status": "In progress",
+      "summary": "An idea for our EWB energy team: count people going in and out of a room with two distance sensors, and shut off stuff that's left on when nobody's there.",
+      "role": "I wrote up the prototype plan (how it works, where it'd be useful, the drawbacks and a parts list) and mocked it up in a simulator with an ESP32 and two sensors.",
+      "tags": [
+        "ESP32",
+        "VL53L0X",
+        "Time-of-flight sensors",
+        "Energy data"
+      ],
+      "sections": [
+        {
+          "h": "Why",
+          "p": "Our EWB energy team is looking for ways to cut energy use in the Hatch Centre, and we're pitching our solution at Mac Impact in March. When we looked at Hatch's power data, usage barely dropped on weekends, which means a lot of stuff stays on when nobody's around."
+        },
+        {
+          "h": "How it works",
+          "p": "Two VL53L0X time-of-flight sensors sit at a doorway. Whichever one trips first tells you if someone's walking in or out, and an ESP32 keeps the count. Once a room has been empty for a while, it can switch off non-essential stuff through relays or smart plugs, or just send a notification. It builds on an idea from last year's team where people turned appliances off from an app, except this one doesn't need anyone to do anything."
+        },
+        {
+          "h": "Where it could help",
+          "list": [
+            "Finding rooms that are empty but still drawing power.",
+            "Shutting things off automatically. Newer buildings might already have something like this, but a lot of older houses don't.",
+            "Comparing occupancy with hourly power use to find the hours with the most waste, which gives us real numbers to bring to the conference.",
+            "It's cheap and simple, so it's easy to put in more rooms or older homes."
+          ]
+        },
+        {
+          "h": "The catches",
+          "list": [
+            "More people doesn't always mean more power. Five people sitting around chatting use way less than one person running machines in the workshop.",
+            "Two people walking through side by side could get counted as one, and right now there's no good way to tell."
+          ]
+        },
+        {
+          "h": "Parts list",
+          "list": [
+            "ESP32 dev board",
+            "2 VL53L0X time-of-flight distance sensors",
+            "8 to 10 jumper wires",
+            "Breadboard or perfboard",
+            "5 V power supply",
+            "3D-printed mounting bracket"
+          ]
+        }
+      ],
+      "links": []
+    },
+    {
       "id": "end-effector",
       "category": "coursework",
-      "title": "Automated warehouse end-effector",
+      "title": "Warehouse robot gripper",
       "dates": "Oct – Dec 2026",
       "course": "ENGINEER 1P13, team Mon-23",
       "status": "Done",
-      "summary": "A 3D-printed rack-and-pinion gripper under 100 g plus Python barcode and pick-and-place software for a Quanser Q-Arm. It picked and packed all six test objects, from a sponge to a bowl.",
-      "role": "Team of five. I wrote sign_up() (account creation with bcrypt-hashed passwords and password rules), helped on complete_order(), assembled the mechanism in Inventor, drew the exploded assembly drawing and wrote the design-strategy section of the report.",
+      "summary": "Our 1P13 project. A 3D-printed gripper under 100 g for a Q-Arm robot, plus Python code that scans orders and packs them. It picked up all six test objects, from a sponge to a bowl.",
+      "role": "There were five of us. I wrote sign_up() (account creation with bcrypt-hashed passwords), helped with complete_order(), put the mechanism together in Inventor, made the exploded assembly drawing and wrote the design strategy part of the report.",
       "tags": [
         "Autodesk Inventor",
         "3D printing",
@@ -228,29 +290,29 @@
       "sections": [
         {
           "h": "The brief",
-          "p": "Design and code an end effector that lets a warehouse robot arm pick a wide range of items without damaging them. Constraints: one gripper for every object, 100 g or less including fasteners, mounted at the end of the Q-Arm, and a fixed drop-off point."
+          "p": "Build and code a gripper that lets a warehouse robot arm pick up a bunch of different objects without wrecking them. It had to be one gripper for everything, 100 g or less including screws, and mounted on the end of the Q-Arm."
         },
         {
           "h": "How it works",
-          "p": "A servo turns a central pinion, which drives two opposing racks in opposite directions. Each rack carries a finger, so one motor opens and closes both jaws. A housing and cover plate keep the racks moving along one axis. The racks sit at different heights, so the arms are asymmetric to make the fingertips line up."
+          "p": "A servo spins a gear in the middle, which pushes two racks in opposite directions. Each rack holds a finger, so one motor opens and closes both. The housing and cover plate keep the racks sliding in a straight line. The racks sit at different heights, so the two arms are different shapes to make the fingertips meet."
         },
         {
-          "h": "Iterations",
+          "h": "How we got there",
           "list": [
-            "Low-fidelity prototype: a rubber band stretched between two sticks, opened by a threaded screw like a car jack.",
-            "Dropped a rubber-band tension gripper because the servo couldn't supply the force to stretch it.",
-            "First prints didn't leave room for the fasteners, which stopped the fingers opening fully. Reprinted with raised finger extrusions, longer rack attachments and a shorter housing for stability.",
-            "Hollowed the fingers with rectangular cutouts to cut weight and filament.",
-            "Final change: rubber bands wrapped on the fingertips for friction. Almost no mass, no reprint."
+            "First prototype was a rubber band stretched between two sticks, opened with a screw like a car jack.",
+            "We dropped the rubber band idea because the servo didn't have the torque to stretch it.",
+            "Our first prints didn't leave room for the screws, so the fingers couldn't open all the way. We reprinted with raised fingers, longer rack mounts and a shorter housing.",
+            "Cut rectangles out of the fingers to save weight and filament.",
+            "Last fix was wrapping rubber bands around the fingertips for grip. Basically no extra weight and no reprint."
           ]
         },
         {
-          "h": "Software",
-          "p": "A barcode scan gives the order, lookup_products() matches each item, and pack_products() loops through them, moves the arm to each stored position, grips, and drops into the bin. All six positions live in one list at the top of the file, so when we had to test on a different table we re-measured with get_arm_position() and recalibrated in minutes."
+          "h": "The software",
+          "p": "Scan a barcode, look up each product, and pack_products() goes through the order, moving the arm to each spot, grabbing, and dropping into the bin. We kept all six positions in one list at the top of the file, which saved us when we had to test on a different table and re-measure everything in a few minutes."
         },
         {
           "h": "The code",
-          "p": "The whole program we ran at the demo: sign-up and login with hashed passwords, barcode order lookup, the Q-Arm pick-and-pack loop, a colour receipt with tax and a random discount, and a per-worker order summary.",
+          "p": "This is the full program we ran at the demo: login, order lookup, the pick-and-pack loop, a colour receipt with tax and a random discount, and an order summary for each worker.",
           "code": {
             "label": "Show the full program (Python, 564 lines)",
             "text": "# !/usr/bin/env python3\n# coding: utf-8\n# --------------------------------------------------------------------------------\n\"\"\"\nENG 1P13 Fall 2026 Project 1: Robotic End Effector System\nTeam Mon-23\n\nWarehouse order system for the Q arm. A worker signs up or logs in,\nscans an order with the barcode scanner, the Q arm packs each product\ninto the parcel, a receipt is printed and the order is saved to orders.csv.\nWhen the worker is done, a summary of all their orders is shown.\n\nMash Shams\nAbriella Athaide\nYamin Osman\nErica Wong\nKerry Zhao\n\"\"\"\n\nimport sys\nimport time\nsys.path.append(\"../\")\n\nfrom time import sleep\nfrom Common.qarm_interface_wrapper import *\nimport random\nimport bcrypt\n\nGRIPPER_IMPLEMENTATION = 1\narm = QArmInterface(GRIPPER_IMPLEMENTATION)\nscan_barcode = BarcodeScanner.scan_barcode\n\n\n##Code\n\n## Constants\n# files\nUSERS_FILE = \"users.csv\"\nPRODUCTS_FILE = \"products.csv\"\nORDERS_FILE = \"orders.csv\"\n\n# sign up and log in\nMINIMUM_PASSWORD_LENGTH = 6\nUPPERCASE_LETTERS = \"ABCDEFGHIJKLMNOPQRSTUVWXYZ\"\nLOWERCASE_LETTERS = \"abcdefghijklmnopqrstuvwxyz\"\nDIGITS = \"0123456789\"\nSYMBOLS = \"!.@#$%^&*()_[]\"\nMAX_LOGIN_ATTEMPTS = 5\n\n# receipt\nSTORE_NAME=\"1P13 WAREHOUSE\"\nTAX_RATE=0.13  # Ontario HST\nMIN_DISCOUNT=5  # percent\nMAX_DISCOUNT=50  # percent\n\n# where each product sits on the tray, measured with arm.get_arm_position() in the studio\nTRAY_SPOTS=[[\"Sponge\",[0.580276047614465,0.17267276999224238,0.04844950628465075]],\n            [\"Bottle\",[0.5807814087067806,0.10862111268249056,0.04332441259201708]],\n            [\"Rook\",[0.5738189494725572,0.04455152782763326,0.06237713225547853]],\n            [\"D12\",[0.5588962067888317,-0.023596504038164857,0.01936603905589751]],\n            [\"WitchHat\",[0.5737215717886566,-0.08827603506152637,0.03986697774520792]],\n            [\"Bowl\",[0.5572779533806438,-0.14737640765091287,0.01718845813493658]]]\nGRIP_ANGLE=75  # degrees the gripper motor turns to close the claw, the opposite way opens it\nSHOULDER_MOVE=45  # degrees\nPARCEL_BASE_ANGLE=-90  # turns the arm from the tray to the parcel\nPARCEL_SHOULDER_ANGLE=10\nPARCEL_ELBOW_ANGLE=45\n\n## Colours\n# colour codes for the shell, set USE_COLOUR to False if the shell shows codes like [92m instead of colours\nUSE_COLOUR=True\nif USE_COLOUR:\n    BOLD=\"\\033[1m\"\n    RED=\"\\033[91m\"\n    GREEN=\"\\033[92m\"\n    YELLOW=\"\\033[93m\"\n    CYAN=\"\\033[96m\"\n    RESET=\"\\033[0m\"\nelse:\n    BOLD=\"\"\n    RED=\"\"\n    GREEN=\"\"\n    YELLOW=\"\"\n    CYAN=\"\"\n    RESET=\"\"\n\n\n## sign_up\ndef read_userids(filename):\n    \"\"\"Return a list of every userid already saved in the users file.\n    Parameters:\n        filename: name of the users csv file\n    Returns:\n        list of userids as strings\n    Written by: Yamin Osman\n    \"\"\"\n    users_file = open(filename, \"a\")\n    users_file.close()\n\n    userids = []\n\n    users_file = open(filename, \"r\")\n    for line in users_file:\n        if line != \"\\n\":\n            userids.append(line.split(\",\")[0])\n    users_file.close()\n\n    return userids\n\n\ndef password_problems(password):\n    \"\"\"Return a list of messages for each password rule that is not met.\n    Parameters:\n        password: the password the user typed\n    Returns:\n        list of problem messages, empty if the password is good\n    Written by: Yamin Osman\n    \"\"\"\n    has_uppercase = False\n    has_lowercase = False\n    has_digit = False\n    has_symbol = False\n\n    for character in password:\n        if character in UPPERCASE_LETTERS:\n            has_uppercase = True\n        elif character in LOWERCASE_LETTERS:\n            has_lowercase = True\n        elif character in DIGITS:\n            has_digit = True\n        elif character in SYMBOLS:\n            has_symbol = True\n\n    problems = []\n    if len(password) < MINIMUM_PASSWORD_LENGTH:\n        problems.append(\"Password must be at least \"\n                        + str(MINIMUM_PASSWORD_LENGTH) + \" characters.\")\n    if not has_uppercase:\n        problems.append(\"Password needs at least one uppercase letter.\")\n    if not has_lowercase:\n        problems.append(\"Password needs at least one lowercase letter.\")\n    if not has_digit:\n        problems.append(\"Password needs at least one digit.\")\n    if not has_symbol:\n        problems.append(\"Password needs at least one symbol from \"\n                        + SYMBOLS + \".\")\n\n    return problems\n\n\ndef sign_up():\n    \"\"\"Create a new user account and save it to users.csv.\n    Rejects userids that already exist and keeps asking for a password\n    until it meets every rule. The password is saved as a bcrypt hash.\n    Parameters:\n        None\n    Output: writes a new line to users.csv\n    Returns:\n        None\n    Written by: Yamin Osman\n    \"\"\"\n    existing_userids = read_userids(USERS_FILE)\n\n    print(BOLD + CYAN + \"Create a new warehouse account\" + RESET)\n\n    userid = input(\"Enter a new userid: \")\n\n    while userid == \"\" or \",\" in userid or userid in existing_userids:\n        if userid == \"\":\n            print(RED + \"The userid cannot be empty.\" + RESET)\n        elif \",\" in userid:\n            print(RED + \"The userid cannot contain a comma.\" + RESET)\n        else:\n            print(RED + \"That userid already exists. Please choose another one.\" + RESET)\n\n        userid = input(\"Enter a new userid: \")\n\n    print(\"Your password needs at least \" + str(MINIMUM_PASSWORD_LENGTH)\n            + \" characters, one uppercase letter,\")\n    print(\"one lowercase letter, one digit, and one symbol from \"\n          + SYMBOLS + \".\")\n\n    password = input(\"Enter a password: \")\n    problems = password_problems(password)\n\n    while len(problems) > 0:\n        for problem in problems:\n            print(RED + problem + RESET)\n\n        password = input(\"Enter a password: \")\n        problems = password_problems(password)\n\n    # Store a one-way hash so the plain text password is never saved.\n    encrypted_password = bcrypt.hashpw(password.encode('utf-8'),\n                                       bcrypt.gensalt()).decode('utf-8')\n\n    users_file = open(USERS_FILE, \"a\")\n    users_file.write(userid + \",\" + encrypted_password + \"\\n\")\n    users_file.close()\n\n    print(GREEN + \"Account created for \" + userid + \".\" + RESET)\n\n\n## authenticate\ndef authenticate():\n    \"\"\"Logs the user in, calling sign_up() first if they are a new user.\n    Checks the userid and password against users.csv and lets the user\n    try again until they sign in successfully.\n    Parameters:\n        None\n    Output: success or failure messages\n    Returns:\n        userid (string) once the user signs in\n    Written by: Abriella Athaide\n    \"\"\"\n    signed_in = False\n    while not signed_in:\n        new_user = input(\"NEW USER? (yes/no): \").strip().lower()\n        if new_user == \"yes\" or new_user == \"y\":\n            sign_up()\n            print(GREEN + \"Signed up! Sign in Below:\" + RESET)\n\n        attempts = 0\n        while attempts < MAX_LOGIN_ATTEMPTS and not signed_in:\n            enter_userid = input(\"Enter Userid: \")\n            enter_password = input(\"Enter Password: \")\n\n            # find this userid in users.csv and check the password against its saved hash\n            users_file = open(USERS_FILE, \"a\")\n            users_file.close()\n            users_file = open(USERS_FILE, \"r\")\n            for line in users_file:\n                user = line.strip().split(\",\")\n                if len(user) == 2 and user[0] == enter_userid:\n                    if bcrypt.checkpw(enter_password.encode('utf-8'), user[1].encode('utf-8')):\n                        signed_in = True\n            users_file.close()\n\n            if signed_in:\n                print(GREEN + \"Signed In Successfully\" + RESET)\n            else:\n                attempts += 1\n                remaining = MAX_LOGIN_ATTEMPTS - attempts\n                if remaining > 0:\n                    print(RED + f\"Incorrect userid or password. {remaining} attempt(s) left.\" + RESET)\n                else:\n                    print(RED + \"Too many failed attempts. Try signing up or logging in again.\" + RESET)\n\n    return enter_userid\n\n\n## lookup_products\ndef lookup_products(products):\n    \"\"\"Finds the price of every scanned product in products.csv.\n    Parameters:\n        products: string of product names separated by spaces\n    Output: warning message for any product not in products.csv\n    Returns:\n        2D list of products: [[name, price], ...]\n    Written by: Erica Wong\n    \"\"\"\n    product_list = []\n\n    for product in products.split(): #split the scanned string at the spaces\n        found = False\n\n        file = open(PRODUCTS_FILE, \"r\")\n        for line in file:\n            item = line.strip().split(\",\") #cut \"product, price\" at comma\n            if item[0] == product: #check if first index (product name) is in list\n                product_list.append([product, float(item[1])]) #append the product name and price to list, convert the second index (price) to a float\n                found = True\n        file.close()\n\n        if found == False:\n            print(RED + f\"Warning: {product} not found in product list\" + RESET)\n\n    return product_list\n\n\n## complete_order\ndef complete_order(userid,product_list):\n    \"\"\"Totals an order, takes off a random discount from 5 to 50 percent,\n    adds tax and saves the order to orders.csv\n    Then prints a receipt and tells the user how many orders they have placed\n    Parameters:\n    userid: the user's id as a string\n    product_list: 2D list of products\n    Output: printed receipt and order count, adds one line to orders.csv\n    Returns: None\n    Lead: Mash Shams\n    Supporting partner: Yamin Osman\n    \"\"\"\n    if len(product_list)==0:\n        print(\"There are no products in this order so nothing was saved\")\n        return\n\n    # add up every price, float() works if lookup_products gives the price as text or a number\n    subtotal=0\n    for item in product_list:\n        subtotal=subtotal+float(item[1])\n\n    # discount comes off first then tax is charged on what is left\n    # round to the cent at each step so the receipt always adds up\n    rate=random.randint(MIN_DISCOUNT,MAX_DISCOUNT)\n    discount=round(subtotal*rate/100,2)\n    after_discount=subtotal-discount\n    tax=round(after_discount*TAX_RATE,2)\n    total=after_discount+tax\n\n    # one line per order: userid,total,product 1,product 2\n    line=str(userid)+\",\"+f\"{total:.2f}\"\n    for item in product_list:\n        line=line+\",\"+item[0]\n    orders=open(ORDERS_FILE,\"a\")\n    orders.write(line+\"\\n\")\n    orders.close()\n\n    # count every line in orders.csv that belongs to this user\n    # this order is already saved so it is counted too and its number goes on the receipt\n    count=0\n    orders=open(ORDERS_FILE,\"r\")\n    for order in orders:\n        parts=order.strip().split(\",\")\n        if parts[0]==str(userid):\n            count=count+1\n    orders.close()\n\n    # receipt is 42 characters wide, money is right aligned so the decimals line up\n    # colour codes go outside the padded parts so they do not change the widths\n    print()\n    print(\"=\"*42)\n    print(\"|\"+BOLD+CYAN+f\"{STORE_NAME:^40}\"+RESET+\"|\")\n    print(\"=\"*42)\n    print(f\"| {'Order #'+str(count):<24}{time.strftime('%Y-%m-%d'):>14} |\")\n    print(f\"| {'Customer: '+str(userid):<24}{time.strftime('%I:%M %p'):>14} |\")\n    print(\"|\"+\"-\"*40+\"|\")\n    print(f\"| {'Item':<24}{'Price':>14} |\")\n    print(\"|\"+\"-\"*40+\"|\")\n\n    for item in product_list:\n        price=float(item[1])\n        cost=f\"${price:,.2f}\"\n        print(f\"| {item[0]:<24}{cost:>14} |\")\n\n    print(\"|\"+\"-\"*40+\"|\")\n    cost=f\"${subtotal:,.2f}\"\n    print(f\"| {'Subtotal':<24}{cost:>14} |\")\n    label=f\"Discount ({rate}%)\"\n    cost=f\"-${discount:,.2f}\"\n    print(\"| \"+GREEN+f\"{label:<24}{cost:>14}\"+RESET+\" |\")\n    label=f\"Tax ({TAX_RATE*100:.0f}%)\"\n    cost=f\"${tax:,.2f}\"\n    print(f\"| {label:<24}{cost:>14} |\")\n    print(\"|\"+\"=\"*40+\"|\")\n    cost=f\"${total:,.2f}\"\n    print(\"| \"+BOLD+YELLOW+f\"{'TOTAL':<24}{cost:>14}\"+RESET+\" |\")\n    print(\"=\"*42)\n    print(f\"{'Thank you for shopping with us!':^42}\")\n    print()\n\n    if count==1:\n        print(GREEN+\"You have placed 1 order so far!\"+RESET)\n    else:\n        print(GREEN+f\"You have placed {count} orders so far!\"+RESET)\n\n\n## customer_summary\ndef customer_summary(userid):\n    \"\"\"Prints a summary of every order the user has placed.\n    Shows the number of orders and total spent, each order's total,\n    and how many of each product was ordered across all orders.\n    Parameters:\n        userid: the user's id as a string\n    Output: printed customer summary\n    Returns:\n        None\n    Written by: Kerry Zhao\n    \"\"\"\n    #Open the orders file, \"a\" makes it first if there are no orders yet\n    file = open(ORDERS_FILE, \"a\")\n    file.close()\n    file = open(ORDERS_FILE, \"r\")\n\n    #Create variables to keep track\n    total_spend = 0\n    history = []\n    product_names = []\n    product_counts = []\n\n    #Go through each order\n    for line in file:\n\n        order = line.strip().split(\",\")\n\n        #Get info from the order: userid, total, then the products\n        if order[0] == str(userid) and len(order) >= 3:\n\n            order_total = float(order[1])\n            history.append(order_total)\n            total_spend = total_spend + order_total\n\n            #Add one to the count of each product in this order\n            for product in order[2:]:\n                if product in product_names:\n                    index = product_names.index(product)\n                    product_counts[index] = product_counts[index] + 1\n                else:\n                    product_names.append(product)\n                    product_counts.append(1)\n\n    file.close()\n\n    #Check if customer has any orders\n    if len(history) == 0:\n\n        print(YELLOW + \"Customer \" + str(userid) + \" has not placed any orders yet.\" + RESET)\n\n    else:\n\n        print()\n        print(\"=\" * 42)\n        print(\"|\" + BOLD + CYAN + f\"{'CUSTOMER SUMMARY':^40}\" + RESET + \"|\")\n        print(f\"|{'Customer: ' + str(userid):^40}|\")\n        print(\"=\" * 42)\n        cost = f\"${total_spend:,.2f}\"\n        print(f\"| {'Number of orders':<24}{len(history):>14} |\")\n        print(\"| \" + BOLD + YELLOW + f\"{'Total spent':<24}{cost:>14}\" + RESET + \" |\")\n        print(\"|\" + \"-\" * 40 + \"|\")\n        print(\"| \" + BOLD + f\"{'Order History':<24}{'Total':>14}\" + RESET + \" |\")\n        print(\"|\" + \"-\" * 40 + \"|\")\n\n        for i in range(len(history)):\n            label = f\"Order {i + 1}\"\n            cost = f\"${history[i]:,.2f}\"\n            print(f\"| {label:<24}{cost:>14} |\")\n\n        print(\"|\" + \"-\" * 40 + \"|\")\n        print(\"| \" + BOLD + f\"{'Products Ordered':<24}{'Quantity':>14}\" + RESET + \" |\")\n        print(\"|\" + \"-\" * 40 + \"|\")\n\n        for i in range(len(product_names)):\n            print(f\"| {product_names[i]:<24}{product_counts[i]:>14} |\")\n\n        print(\"=\" * 42)\n\n\n## pack_products\ndef pick_up_and_pack():\n    \"\"\"Run this once the arm is at a product's exact spot on the tray\n    Closes the claw on the product, picks it up and drops it in the parcel basket\n    Parameters: none\n    Output: Q arm motor commands\n    Returns: None\n    Team function: Mash Shams, Abriella Athaide, Yamin Osman, Erica Wong, Kerry Zhao\n    \"\"\"\n    # close the claw on the product then go back home\n    arm.rotate_gripper(-GRIP_ANGLE)\n    arm.rotate_shoulder(SHOULDER_MOVE)\n    arm.rotate_shoulder(-SHOULDER_MOVE)\n    arm.home()\n\n    # turn to the parcel basket, lower the arm and open the claw to drop it\n    arm.rotate_base(PARCEL_BASE_ANGLE)\n    arm.rotate_shoulder(PARCEL_SHOULDER_ANGLE)\n    arm.rotate_elbow(PARCEL_ELBOW_ANGLE)\n    arm.rotate_gripper(GRIP_ANGLE)\n    arm.home()\n\n\ndef pack_products(product_list):\n    \"\"\"Picks up every product in product_list from the tray\n    and drops it into the parcel using the Q arm\n    Parameters:\n    product_list: 2D list of products from lookup_products\n    Output: Q arm motor commands and a printed message for each product packed\n    Returns: None\n    Team function: Mash Shams, Abriella Athaide, Yamin Osman, Erica Wong, Kerry Zhao\n    \"\"\"\n    number=0\n    for item in product_list:\n        name=item[0]\n        number=number+1\n\n        # find where this product sits on the tray\n        spot=[]\n        for product in TRAY_SPOTS:\n            if product[0]==name:\n                spot=product[1]\n\n        if len(spot)==0:\n            print(RED+f\"No tray spot saved for {name} so it was not packed\"+RESET)\n        else:\n            print(f\"Packing {number} of {len(product_list)}: {name}\")\n\n            # go to the product's exact spot then pick it up and drop it in the parcel basket\n            arm.set_arm_position(spot)\n            pick_up_and_pack()\n\n            print(GREEN+f\"Packed {name}\"+RESET)\n\n\n## main\ndef main():\n    \"\"\"Runs the whole warehouse ordering system\n    Welcomes the user and logs them in, then for each order it scans the barcode,\n    finds the prices, packs the products with the Q arm and completes the order\n    When the user is finished it prints their customer summary\n    Parameters: none\n    Input: user input and barcode scanner input\n    Output: printed messages from logging in, receipts, the summary and Q arm actions\n    Returns: None\n    Team function: Mash Shams, Abriella Athaide, Yamin Osman, Erica Wong, Kerry Zhao\n    \"\"\"\n    # start with the arm in its home spot\n    arm.home()\n\n    print()\n    print(CYAN+\"=\"*42+RESET)\n    print(BOLD+f\"{'Welcome to the '+STORE_NAME+'!':^42}\"+RESET)\n    print(CYAN+\"=\"*42+RESET)\n\n    userid=authenticate()\n\n    another=\"y\"\n    while another==\"y\" or another==\"yes\":\n        # scan_barcode gives back the whole order as one string like \"Sponge Bottle Rook\"\n        print()\n        print(BOLD+\"Scan the barcode for this order\"+RESET)\n        products=scan_barcode()\n        print(\"Scanned:\",products)\n\n        product_list=lookup_products(products)\n\n        if len(product_list)==0:\n            print(RED+\"None of the scanned products were found so this order was skipped\"+RESET)\n        else:\n            pack_products(product_list)\n            complete_order(userid,product_list)\n\n        # keep asking until the answer is yes or no\n        another=input(\"Fill another order? (y/n): \").strip().lower()\n        while another!=\"y\" and another!=\"yes\" and another!=\"n\" and another!=\"no\":\n            print(RED+\"Please type y or n\"+RESET)\n            another=input(\"Fill another order? (y/n): \").strip().lower()\n\n    customer_summary(userid)\n    print()\n    print(BOLD+\"Thank you for using the \"+STORE_NAME+\". Goodbye!\"+RESET)\n\n    # put the arm back and close the connection safely\n    arm.home()\n    sleep(2)\n    arm.end_arm_connection()\n\n\n## Run\nmain()\n\n# ---------------------------------------------------------------------------------\n# STUDENT CODE ENDS\n# ---------------------------------------------------------------------------------\n\n#arm.end_arm_connection()\n"
@@ -258,22 +320,22 @@
         },
         {
           "h": "What I'd change",
-          "p": "We assumed the wrist could pitch, but it only rotates, so everything was picked at an angle. Next time: bent fingers, narrower solid fingertips, cutouts sized to the round objects, and a one-point calibration offset instead of six hand-measured positions."
+          "p": "We assumed the wrist could tilt up and down. It can't, it only rotates, so everything got picked up at an angle. Next time I'd bend the fingers, make the tips narrower and solid, size the cutouts to the round objects, and calibrate from one point instead of measuring six positions by hand."
         }
       ],
       "gallery": [
         {
           "src": "assets/coursework/drawings/exploded_view-1.png",
-          "caption": "Exploded assembly drawing with parts list (my drawing, Inventor)",
+          "caption": "The exploded assembly drawing I made in Inventor",
           "pdf": "assets/coursework/drawings/exploded_view.pdf"
         },
         {
           "src": "assets/coursework/drawings/concept_sketch.jpg",
-          "caption": "My early concept sketch: one gear sliding a jaw"
+          "caption": "One of my early sketches: a single gear sliding a jaw"
         },
         {
           "src": "assets/coursework/drawings/sign_up_flowchart.png",
-          "caption": "Flowchart for sign_up(), the function I led"
+          "caption": "My flowchart for sign_up()"
         }
       ],
       "links": [
@@ -287,10 +349,10 @@
     {
       "id": "riscv-cpu",
       "category": "personal",
-      "title": "RV32I RISC-V CPU in Verilog",
+      "title": "RISC-V CPU in Verilog",
       "dates": "Dec 2026 – present",
       "status": "In progress",
-      "summary": "Building a RISC-V processor from a single adder up to a pipelined core that runs C on a small SoC, with self-checking testbenches at every stage.",
+      "summary": "Building an RV32I processor in Verilog, starting from basically an adder and working up to a pipelined core that runs C. Every piece gets a testbench.",
       "role": "Solo project.",
       "tags": [
         "Verilog",
@@ -335,11 +397,11 @@
       "sections": [
         {
           "h": "Why",
-          "p": "I want to understand a computer from the gates up and to work on silicon. Engineers at AMD and Siemens EDA told me a RISC-V core with real verification is the project that counts, so that's the plan."
+          "p": "I want to understand how a computer actually works down to the gates, and I want to end up working on silicon. A few engineers at AMD and Siemens EDA told me a RISC-V core with real verification is one of the best projects for that, so here we are."
         },
         {
           "h": "So far",
-          "p": "The counter and ALU are done. Each has a testbench that uses tasks to apply vectors and counts errors automatically, and everything builds and runs from one Makefile."
+          "p": "The counter and ALU are done. Each has a testbench that runs through test cases using tasks and counts errors automatically, and it all builds and runs from one Makefile."
         }
       ],
       "links": [
@@ -352,11 +414,11 @@
     {
       "id": "esp32-sil",
       "category": "personal",
-      "title": "ESP32 software-in-the-loop test rig",
+      "title": "ESP32 test rig in QEMU",
       "dates": "Nov 2026",
       "status": "Done",
-      "summary": "Runs ESP32 firmware in Espressif's QEMU emulator so it can be tested automatically with no hardware attached.",
-      "role": "Solo project, built as the proof of concept for the Solar Car DIB test pipeline.",
+      "summary": "Runs ESP32 firmware inside Espressif's QEMU emulator, so you can test it automatically without plugging anything in.",
+      "role": "Solo. I built it as a proof of concept for the solar car's DIB testing setup.",
       "tags": [
         "ESP-IDF",
         "FreeRTOS",
@@ -366,7 +428,7 @@
       "sections": [
         {
           "h": "What it is",
-          "p": "FreeRTOS firmware with a non-blocking UART command parser, built with ESP-IDF v6.1 and run in QEMU. Three pytest-embedded tests drive it over the emulated serial port. They pass, and they fail correctly when the logic is broken on purpose."
+          "p": "A small FreeRTOS program with a non-blocking UART command parser, built with ESP-IDF v6.1 and run in QEMU. Three pytest-embedded tests talk to it over the emulated serial port. They pass, and when I break the logic on purpose, they fail like they should."
         }
       ],
       "links": [
@@ -382,7 +444,7 @@
       "title": "BareMetalI2C",
       "dates": "Jul 2026",
       "status": "Done",
-      "summary": "A register-level I2C driver for the ATmega32U4, written to understand what Arduino's Wire library hides.",
+      "summary": "An I2C driver for the ATmega32U4 written straight on the registers, because I wanted to know what Arduino's Wire library was hiding.",
       "role": "Solo project.",
       "tags": [
         "C++",
@@ -394,14 +456,14 @@
         {
           "h": "What it does",
           "list": [
-            "Four functions: I2CInit, I2CWrite, I2CRead and I2CWriteRead (a write, a repeated START, then a read without releasing the bus).",
-            "Handles ACK and NACK, checks the TWI status codes, and validates addresses and arguments.",
-            "Timeouts and an I2CStatus error enum, so a stuck bus returns an error instead of hanging."
+            "Four functions: I2CInit, I2CWrite, I2CRead and I2CWriteRead (write, repeated START, then read without letting go of the bus).",
+            "Handles ACK and NACK, checks the TWI status codes and validates addresses.",
+            "Has timeouts and an I2CStatus error enum, so a stuck bus gives you an error instead of freezing."
           ]
         },
         {
           "h": "Testing",
-          "p": "My first MPU6050 modules were unreliable, so I moved write-side testing to an SSD1306 OLED. The driver now reads real gyro data in the gesture glove."
+          "p": "My first MPU6050 modules were flaky, so I tested the write side on an SSD1306 OLED instead. It's now reading real gyro data in the gesture glove."
         }
       ],
       "links": [
@@ -417,7 +479,7 @@
       "title": "Gesture glove mouse",
       "dates": "Aug 2026",
       "status": "Done",
-      "summary": "A glove that works as a USB mouse: tilt your hand to move the cursor, three buttons to click. It reads an MPU6050 through my own I2C driver.",
+      "summary": "A glove that works as a USB mouse. Tilt your hand to move the cursor and use the three buttons to click. It reads an MPU6050 through my own I2C driver.",
       "role": "Solo project.",
       "tags": [
         "USB HID",
@@ -427,13 +489,13 @@
       ],
       "sections": [
         {
-          "h": "Signal chain",
+          "h": "How the motion gets cleaned up",
           "list": [
-            "Subtract each axis's raw bias, then the leftover resting drift.",
-            "Low-pass filter to smooth jitter, then a deadzone so hand tremor doesn't move the cursor.",
-            "Rotation correction for how the sensor sits on the glove.",
-            "Dynamic sensitivity: slow movements are precise, fast ones still cross the screen.",
-            "Mouse output over the Leonardo's native USB HID, with 50 ms debounced buttons."
+            "Subtract each axis's bias, then whatever drift is left when your hand is still.",
+            "Low-pass filter for jitter, then a deadzone so hand tremor doesn't move the cursor.",
+            "Rotation correction, because the sensor doesn't sit perfectly straight on the glove.",
+            "Dynamic sensitivity, so slow moves are precise and fast ones still get across the screen.",
+            "Shows up as a real USB mouse through the Leonardo, with 50 ms button debounce."
           ]
         }
       ],
@@ -446,10 +508,10 @@
     }
   ],
   "skillLevels": [
-    "Learning",
-    "Working",
+    "Just started",
+    "Getting there",
     "Comfortable",
-    "Strong"
+    "Solid"
   ],
   "skills": [
     {
@@ -458,7 +520,7 @@
         {
           "name": "C / C++",
           "level": 3,
-          "note": "Drivers, parsers and fault logic on ATmega and ESP32.",
+          "note": "What I use for pretty much all my firmware.",
           "projects": [
             "bms-can",
             "dib-port",
@@ -469,7 +531,7 @@
         {
           "name": "ESP-IDF",
           "level": 3,
-          "note": "spi_master, gpio_config, Kconfig, idf.py builds.",
+          "note": "SPI master, GPIO config, Kconfig, idf.py.",
           "projects": [
             "dib-port",
             "esp32-sil"
@@ -478,7 +540,7 @@
         {
           "name": "FreeRTOS",
           "level": 2,
-          "note": "Tasks and non-blocking I/O.",
+          "note": "Tasks and non-blocking I/O, still learning the rest.",
           "projects": [
             "esp32-sil",
             "dib-port"
@@ -487,7 +549,7 @@
         {
           "name": "CAN bus",
           "level": 3,
-          "note": "Decoding BMS frames and testing with injected traffic.",
+          "note": "Decoding BMS frames and faking traffic to test them.",
           "projects": [
             "bms-can"
           ]
@@ -495,7 +557,7 @@
         {
           "name": "SPI / I2C drivers",
           "level": 3,
-          "note": "Register-level I2C; ESP-IDF SPI for an ADC and a DAC.",
+          "note": "Wrote I2C from scratch on registers, SPI for an ADC and a DAC.",
           "projects": [
             "baremetal-i2c",
             "dib-port"
@@ -509,7 +571,7 @@
         {
           "name": "QEMU SIL",
           "level": 2,
-          "note": "Running ESP32 firmware with no hardware.",
+          "note": "Running ESP32 firmware with no hardware plugged in.",
           "projects": [
             "esp32-sil",
             "dib-port"
@@ -526,7 +588,7 @@
         {
           "name": "Boundary testing",
           "level": 3,
-          "note": "Injecting edge-case CAN messages.",
+          "note": "Sending values right at the limits to see what breaks.",
           "projects": [
             "bms-can"
           ]
@@ -547,7 +609,7 @@
         {
           "name": "RISC-V (RV32I)",
           "level": 1,
-          "note": "Working through the ISA to build a core.",
+          "note": "Learning the ISA as I build the core.",
           "projects": [
             "riscv-cpu"
           ]
@@ -555,7 +617,7 @@
         {
           "name": "Testbenches",
           "level": 2,
-          "note": "Task-driven vectors with automatic error counts.",
+          "note": "Tasks that run test cases and count errors for me.",
           "projects": [
             "riscv-cpu"
           ]
@@ -568,7 +630,7 @@
         {
           "name": "Altium schematics",
           "level": 2,
-          "note": "Mapping a 21-signal pinout and checking strapping-pin rules.",
+          "note": "Reading a board's MCU sheet to map its pinout.",
           "projects": [
             "dib-port"
           ]
@@ -576,7 +638,7 @@
         {
           "name": "Circuit design",
           "level": 2,
-          "note": "12 V lighting controller with per-lamp fusing, wire sizing and current sensing.",
+          "note": "High-side switching, fusing and wire sizing for 12 V lights.",
           "projects": [
             "lighting"
           ]
@@ -584,7 +646,7 @@
         {
           "name": "Sensors and IMUs",
           "level": 2,
-          "note": "MPU6050 calibration and filtering.",
+          "note": "Calibrating and filtering an MPU6050.",
           "projects": [
             "gesture-glove"
           ]
@@ -592,9 +654,17 @@
         {
           "name": "EasyEDA Pro",
           "level": 2,
-          "note": "Schematic capture for the lighting controller.",
+          "note": "Where I drew the lighting controller.",
           "projects": [
             "lighting"
+          ]
+        },
+        {
+          "name": "Time-of-flight sensors",
+          "level": 1,
+          "note": "Planning a people counter with two VL53L0Xs.",
+          "projects": [
+            "ewb-occupancy"
           ]
         }
       ]
@@ -605,7 +675,7 @@
         {
           "name": "Autodesk Inventor",
           "level": 3,
-          "note": "Parts, assemblies and drawings.",
+          "note": "Parts, assemblies and drawings for 1P13.",
           "projects": [
             "end-effector"
           ]
@@ -613,7 +683,7 @@
         {
           "name": "3D printing",
           "level": 3,
-          "note": "Designing for tolerances and fasteners.",
+          "note": "Designing around tolerances and screws (learned that one the hard way).",
           "projects": [
             "end-effector"
           ]
@@ -626,7 +696,7 @@
         {
           "name": "Python",
           "level": 3,
-          "note": "Robot control, file I/O, test scripts.",
+          "note": "Robot control, file handling and test scripts.",
           "projects": [
             "end-effector",
             "esp32-sil"
@@ -635,7 +705,7 @@
         {
           "name": "Git and Make",
           "level": 2,
-          "note": "Versioned projects with one-command builds.",
+          "note": "Version control and one-command builds.",
           "projects": [
             "riscv-cpu",
             "esp32-sil"
@@ -648,12 +718,17 @@
     {
       "date": "2026-12-09",
       "project": "site",
-      "text": "Launched this portfolio."
+      "text": "Put this site up."
+    },
+    {
+      "date": "2026-12-08",
+      "project": "ewb-occupancy",
+      "text": "Shared my occupancy sensor plan with the EWB energy team."
     },
     {
       "date": "2026-12-07",
       "project": "end-effector",
-      "text": "Final demo: the Q-Arm picked and packed all six objects."
+      "text": "Demo day. The Q-Arm picked up and packed all six objects."
     },
     {
       "date": "2026-12-05",
@@ -663,42 +738,42 @@
     {
       "date": "2026-12-04",
       "project": "bms-can",
-      "text": "Merged my 8-byte frame fix into the team's new shared CAN header."
+      "text": "Merged my 8-byte CAN fix into the team's new shared header."
     },
     {
       "date": "2026-12",
       "project": "dib-port",
-      "text": "Config, ADC and DAC driver PR merged."
+      "text": "My config, ADC and DAC PR got merged."
     },
     {
       "date": "2026-12",
       "project": "riscv-cpu",
-      "text": "Counter and ALU pass their self-checking testbenches."
+      "text": "Counter and ALU passing their testbenches."
     },
     {
       "date": "2026-11-23",
       "project": "esp32-sil",
-      "text": "SIL rig working: pytest tests pass in QEMU and fail when the logic breaks."
+      "text": "SIL rig works. Tests pass in QEMU and fail when I break things."
     },
     {
       "date": "2026-11",
       "project": "dib-port",
-      "text": "Found the ADS1118 NOP-bit bug that made the chip ignore every config write."
+      "text": "Found the ADS1118 NOP bit bug that made the chip ignore every config write."
     },
     {
       "date": "2026-08",
       "project": "gesture-glove",
-      "text": "Gesture glove working end to end on my own I2C driver."
+      "text": "Gesture glove working on my own I2C driver."
     },
     {
       "date": "2026-08",
       "project": "lighting",
-      "text": "Submitted the 12 V lighting controller design challenge."
+      "text": "Sent in my lighting design challenge."
     },
     {
       "date": "2026-07",
       "project": "baremetal-i2c",
-      "text": "First register-level I2C driver for the ATmega32U4."
+      "text": "Wrote my first register-level I2C driver."
     }
   ]
 }

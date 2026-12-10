@@ -19,12 +19,14 @@ function init() {
   D.projects.forEach(p => byId[p.id] = p);
   D.categories.forEach(c => catName[c.id] = c.label);
   const P = D.person;
-  $('#hello').textContent = `Hi, I'm ${P.name.split(' ')[0]}.`;
+  $('#hello').textContent = `Hey, I'm ${P.name.split(' ')[0]}.`;
+  $('#graph-lead').textContent = "Here's roughly what I know. Bigger star means I know it better. Click one to see where I've used it.";
+  stars();
   $('#about').innerHTML = P.about.map(t => `<p>${esc(t)}</p>`).join('')
     + `<p class="status"><i></i>${esc(P.status)}</p>`
-    + `<p>Right now:</p><ul class="now">${D.now.map(n => `<li><a href="#p-${esc(n.project)}">${esc(byId[n.project]?.title || n.project)}</a>. ${esc(n.text)}</li>`).join('')}</ul>`
-    + `<p>Email ${link('Email')}, or find me on ${link('GitHub')} and ${link('LinkedIn')}.</p>`;
-  $('#foot').innerHTML = `<p>last updated ${esc(fmtDate(D.updated).toLowerCase())}</p><p>${link('Email')} / ${link('GitHub')} / ${link('LinkedIn')}</p>`;
+    + `<p>What I'm working on right now:</p><ul class="now">${D.now.map(n => `<li><a href="#p-${esc(n.project)}">${esc(byId[n.project]?.title || n.project)}</a>. ${esc(n.text)}</li>`).join('')}</ul>`
+    + `<p>Best way to reach me is email (${link('Email')}). I'm also on ${link('GitHub')} and ${link('LinkedIn')}.</p>`;
+  $('#foot').innerHTML = `<p>last updated ${esc(fmtDate(D.updated).toLowerCase())}. thanks for stopping by.</p><p>${link('Email')} / ${link('GitHub')} / ${link('LinkedIn')}</p>`;
   renderFilters(); renderProjects(); renderNotes(); initGraph();
   window.addEventListener('hashchange', route); route();
 }
@@ -50,6 +52,24 @@ function renderNotes() {
   }).join('');
 }
 
+/* ---------- starfield ---------- */
+function stars() {
+  const cv = $('#stars'), ctx = cv.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let S = [], W = 0, H = 0, dpr = Math.min(devicePixelRatio || 1, 2);
+  const make = () => {
+    W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round(W * H / 2600);
+    S = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() < .9 ? Math.random() * .9 + .2 : Math.random() * 1.4 + .8, a: Math.random() * .6 + .25, t: Math.random() * 6.28, s: Math.random() < .15 ? Math.random() * .02 + .005 : 0, hue: Math.random() < .12 ? (Math.random() < .5 ? '190,210,255' : '255,230,200') : '255,255,255' }));
+  };
+  const frame = () => {
+    ctx.clearRect(0, 0, W, H);
+    for (const p of S) { p.t += p.s; const a = p.s ? p.a * (.55 + .45 * Math.sin(p.t)) : p.a; ctx.fillStyle = `rgba(${p.hue},${a})`; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); }
+    if (!still) requestAnimationFrame(frame);
+  };
+  make(); frame(); addEventListener('resize', () => { make(); if (still) frame(); });
+}
+
 /* ---------- skill graph ---------- */
 const allSkills = () => D.skills.flatMap(g => g.items.map(i => ({ ...i, group: g.group })));
 const R1 = 120, R2 = 290;
@@ -60,8 +80,8 @@ function showSkill(s) {
   const used = s.projects.filter(id => byId[id]).map(id => `<a href="#p-${esc(id)}">${esc(byId[id].title)}</a>`);
   $('#skill-card').innerHTML = `<div class="box"><span class="tag" style="background:${c}">${esc(s.group.toLowerCase())}</span>
     <h3>${esc(s.name)}</h3><p>${esc(s.note)}</p>
-    <div class="lvl"><span class="bar">${[1, 2, 3, 4].map(i => `<i style="${i <= s.level ? `background:${c}` : ''}"></i>`).join('')}</span>${s.level}/4 · ${esc(D.skillLevels[s.level - 1].toLowerCase())}</div>
-    ${used.length ? `<div class="used">used in: ${used.join(', ')}</div>` : ''}</div>`;
+    <div class="lvl"><span class="bar">${[1, 2, 3, 4].map(i => `<i style="${i <= s.level ? `background:${c}` : ''}"></i>`).join('')}</span>${esc(D.skillLevels[s.level - 1].toLowerCase())}</div>
+    ${used.length ? `<div class="used">where I've used it: ${used.join(', ')}</div>` : ''}</div>`;
   document.querySelectorAll('#tree-svg .n').forEach(n => { n.classList.toggle('on', n.dataset.s === s.name); });
   document.querySelectorAll('#tree-svg .e').forEach(e => e.classList.toggle('on', e.dataset.s === s.name || (e.dataset.g === s.group && e.dataset.k === 'g')));
 }
@@ -79,11 +99,11 @@ function initGraph() {
       E += `<path class="e" stroke="${c}" data-s="${esc(it.name)}" data-g="${esc(g.group)}" d="M${gx},${gy} Q${qx},${qy} ${x},${y}"/>`;
       const r = 3 + it.level * 2.2, deg = ang * 180 / Math.PI, left = Math.cos(ang) < 0;
       N += `<g class="n" tabindex="0" role="button" aria-label="${esc(it.name)}, ${esc(D.skillLevels[it.level - 1])}" data-s="${esc(it.name)}" transform="translate(${x},${y})">
-        <circle class="ring" r="${r + 5}" stroke="${c}"/><circle r="${r}" fill="${c}"/>
+        <circle class="ring" r="${r + 5}" stroke="${c}"/><circle class="star" r="${r}" fill="${c}" style="color:${c}"/>
         <text transform="rotate(${left ? deg + 180 : deg})" x="${left ? -(r + 8) : r + 8}" y="4" text-anchor="${left ? 'end' : 'start'}">${esc(it.name)}</text></g>`;
     });
     const lx = (R1 + 2) * Math.cos(mid), ly = (R1 + 2) * Math.sin(mid), anc = Math.abs(Math.cos(mid)) < .3 ? 'middle' : Math.cos(mid) > 0 ? 'start' : 'end';
-    G += `<g class="g"><circle cx="${gx}" cy="${gy}" r="9" fill="${c}"/><text x="${lx + (anc === 'start' ? 14 : anc === 'end' ? -14 : 0)}" y="${ly + (anc === 'middle' ? (Math.sin(mid) > 0 ? 26 : -16) : 4)}" text-anchor="${anc}">${esc(g.group.toLowerCase())}</text></g>`;
+    G += `<g class="g" style="color:${c}"><circle cx="${gx}" cy="${gy}" r="9" fill="${c}"/><text x="${lx + (anc === 'start' ? 14 : anc === 'end' ? -14 : 0)}" y="${ly + (anc === 'middle' ? (Math.sin(mid) > 0 ? 26 : -16) : 4)}" text-anchor="${anc}">${esc(g.group.toLowerCase())}</text></g>`;
     a += span;
   });
   svg.innerHTML = `<g id="vp">${E}${G}${N}<g class="me"><circle r="30"/><text text-anchor="middle" y="4">${esc(D.person.name.split(' ')[0].toLowerCase())}</text></g></g>`;
@@ -132,7 +152,7 @@ function openDetail(p) {
     ${p.sections.map(sec).join('')}
     ${p.roadmap ? `<h2>Roadmap</h2><ul class="road">${p.roadmap.map(r => `<li class="${r.done ? 'done' : ''}">${esc(r.stage)}</li>`).join('')}</ul>` : ''}
     ${p.gallery ? p.gallery.map(g => `<figure><img src="${esc(g.src)}" alt="${esc(g.caption)}" loading="lazy"><figcaption>${esc(g.caption)}${g.pdf ? `. <a href="${esc(g.pdf)}" rel="noopener">Open the PDF</a>` : ''}</figcaption></figure>`).join('') : ''}
-    ${p.viewer ? `<h2>The printed parts</h2><p>These are the actual print files. Drag to turn a part, scroll or pinch to zoom.</p>
+    ${p.viewer ? `<h2>The parts in 3D</h2><p>These are the actual files we printed. Drag to spin them around, scroll to zoom.</p>
       <div class="viewer"><div class="stage" id="stage"><div class="msg" id="vmsg">Loading the 3D viewer…</div></div>
       <div class="parts" id="parts">${p.viewer.parts.map((pt, i) => `<button class="chip" data-i="${i}" aria-selected="${i === 0}">${esc(pt.name)}</button>`).join('')}</div></div>` : ''}
     <p class="tools">Tools: ${p.tags.map(esc).join(', ')}</p>
@@ -158,7 +178,7 @@ async function startViewer(parts) {
   scene.add(new THREE.HemisphereLight(0xffffff, 0x998877, 1.5));
   const dl = new THREE.DirectionalLight(0xffffff, 1.5); dl.position.set(1, 2, 1.5); scene.add(dl);
   const controls = new OrbitControls(cam, renderer.domElement); controls.enableDamping = true;
-  const mat = new THREE.MeshStandardMaterial({ color: 0x2f6fdf, roughness: .6, metalness: 0 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0x9fbcff, roughness: .5, metalness: .1 });
   let mesh = null, alive = true;
   const size = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   const viewRO = new ResizeObserver(size); viewRO.observe(stage); size();
