@@ -1,7 +1,7 @@
-# yamin-osman.github.io
+# Portfolio
 
 My engineering portfolio: projects, a skill tree and a dated engineering log.
-It's plain HTML, CSS and JavaScript with no build step, hosted on GitHub Pages.
+It's plain HTML, CSS and JavaScript with no build step, hosted on GitHub Pages at https://yamin-osman.github.io/Portfolio/
 
 ## Run it locally
 
