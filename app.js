@@ -11,6 +11,9 @@ fetch('data/site.json').then(r => { if (!r.ok) throw new Error(r.status); return
   .catch(() => { $('#loadfail').hidden = false; });
 
 function link(label) { const l = D.person.links.find(x => x.label === label); return l ? `<a href="${esc(l.url)}" rel="noopener">${esc(l.text || l.label)}</a>` : ''; }
+const COLORS = { firmware: '--c-firmware', testing: '--c-testing', digital: '--c-digital', hardware: '--c-hardware', mechanical: '--c-mechanical', software: '--c-software' };
+const colorOf = g => `var(${COLORS[g.toLowerCase().split(' ')[0]] || '--muted'})`;
+let filter = 'all';
 
 function init() {
   D.projects.forEach(p => byId[p.id] = p);
@@ -18,84 +21,95 @@ function init() {
   const P = D.person;
   $('#hello').textContent = `Hi, I'm ${P.name.split(' ')[0]}.`;
   $('#about').innerHTML = P.about.map(t => `<p>${esc(t)}</p>`).join('')
-    + `<div class="now"><p><b>Right now</b></p>${D.now.map(n => `<p><a href="#p-${esc(n.project)}">${esc(byId[n.project]?.title || n.project)}</a>: ${esc(n.text)}</p>`).join('')}</div>`
-    + `<p><mark>${esc(P.status)}</mark> Email me at ${link('Email')}, or find me on ${link('GitHub')} and ${link('LinkedIn')}.</p>`;
-  $('#foot').innerHTML = `<p>Last updated ${esc(fmtDate(D.updated))}.</p><p>${link('Email')}  /  ${link('GitHub')}  /  ${link('LinkedIn')}</p>`;
-  renderProjects(); renderNotes(); renderSkillList(); initTree();
+    + `<p class="status"><i></i>${esc(P.status)}</p>`
+    + `<p>Right now:</p><ul class="now">${D.now.map(n => `<li><a href="#p-${esc(n.project)}">${esc(byId[n.project]?.title || n.project)}</a>. ${esc(n.text)}</li>`).join('')}</ul>`
+    + `<p>Email ${link('Email')}, or find me on ${link('GitHub')} and ${link('LinkedIn')}.</p>`;
+  $('#foot').innerHTML = `<p>last updated ${esc(fmtDate(D.updated).toLowerCase())}</p><p>${link('Email')} / ${link('GitHub')} / ${link('LinkedIn')}</p>`;
+  renderFilters(); renderProjects(); renderNotes(); initGraph();
   window.addEventListener('hashchange', route); route();
 }
 
-function renderProjects() {
-  $('#groups').innerHTML = D.categories.map(c => {
-    const list = D.projects.filter(p => p.category === c.id);
-    if (!list.length) return '';
-    return `<div class="group"><h3>${esc(c.label)}</h3>${list.map(p => `<a class="pj" href="#p-${esc(p.id)}">
-      <span class="pt">${esc(p.title)}</span>
-      <span class="when">${p.status === 'In progress' ? '<span class="live">in progress</span>' : ''}${esc(p.dates)}</span>
-      <p>${esc(p.summary)}</p>${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy">` : ''}</a>`).join('')}</div>`;
-  }).join('');
+function renderFilters() {
+  const tabs = [{ id: 'all', label: 'All' }, ...D.categories];
+  $('#filters').innerHTML = tabs.map(t => `<button class="chip" role="tab" data-f="${esc(t.id)}" aria-selected="${t.id === filter}">${esc(t.label.toLowerCase())}</button>`).join('');
+  $('#filters').onclick = e => { const b = e.target.closest('.chip'); if (!b) return; filter = b.dataset.f; renderFilters(); renderProjects(); };
 }
-
+function renderProjects() {
+  const list = D.projects.filter(p => filter === 'all' || p.category === filter);
+  $('#plist').innerHTML = list.map(p => `<a class="pj" href="#p-${esc(p.id)}">
+    <span class="pt">${esc(p.title)}</span><span class="when">${esc(p.dates)}</span>
+    <p>${esc(p.summary)}</p>
+    <span class="cat"><span>${esc(catName[p.category].toLowerCase())}</span>${p.status === 'In progress' ? '<span class="live">in progress</span>' : ''}${p.tags.slice(0, 4).map(t => `<span>${esc(t)}</span>`).join('')}</span>
+    ${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy">` : ''}</a>`).join('');
+}
 function renderNotes() {
   $('#notes').innerHTML = D.log.map(l => {
     const p = byId[l.project];
-    const what = p ? `<a href="#p-${esc(p.id)}">${esc(p.title)}</a>` : (l.project === 'site' ? 'This site' : esc(l.project));
-    return `<li><time datetime="${esc(l.date)}">${esc(fmtDate(l.date))}</time><span>${esc(l.text)}<span class="what">${what}</span></span></li>`;
+    const what = p ? `<a href="#p-${esc(p.id)}">${esc(p.title)}</a>` : (l.project === 'site' ? 'this site' : esc(l.project));
+    return `<li><time datetime="${esc(l.date)}">${esc(fmtDate(l.date).toLowerCase())}</time>${esc(l.text)}<br><span class="what">${what}</span></li>`;
   }).join('');
 }
 
-/* ---------- skills ---------- */
+/* ---------- skill graph ---------- */
 const allSkills = () => D.skills.flatMap(g => g.items.map(i => ({ ...i, group: g.group })));
-const dots = l => `<span class="dots" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= l ? 'f' : ''}"></i>`).join('')}</span>`;
-function renderSkillList() {
-  $('#skills-sub').textContent = `How well I know each one, from ${D.skillLevels[0].toLowerCase()} to ${D.skillLevels[3].toLowerCase()}. My own honest guess.`;
-  $('#skill-list').innerHTML = D.skills.map(g => `<h3>${esc(g.group)}</h3>${g.items.map(i =>
-    `<div class="r"><span>${esc(i.name)}</span><span>${dots(i.level)}</span></div>`).join('')}`).join('');
-}
+const R1 = 120, R2 = 290;
+let view = { x: 0, y: 0, k: 1 };
 function showSkill(s) {
   selected = s.name;
+  const c = colorOf(s.group);
   const used = s.projects.filter(id => byId[id]).map(id => `<a href="#p-${esc(id)}">${esc(byId[id].title)}</a>`);
-  $('#skill-card').innerHTML = `<h3>${esc(s.name)}</h3><p class="lvl">${dots(s.level)}${esc(D.skillLevels[s.level - 1])}, ${esc(s.group.toLowerCase())}</p>
-    <p>${esc(s.note)}</p>${used.length ? `<p class="used">Used in ${used.join(', ')}</p>` : ''}`;
-  document.querySelectorAll('#tree-svg .n').forEach(n => n.classList.toggle('on', n.dataset.s === s.name));
+  $('#skill-card').innerHTML = `<div class="box"><span class="tag" style="background:${c}">${esc(s.group.toLowerCase())}</span>
+    <h3>${esc(s.name)}</h3><p>${esc(s.note)}</p>
+    <div class="lvl"><span class="bar">${[1, 2, 3, 4].map(i => `<i style="${i <= s.level ? `background:${c}` : ''}"></i>`).join('')}</span>${s.level}/4 · ${esc(D.skillLevels[s.level - 1].toLowerCase())}</div>
+    ${used.length ? `<div class="used">used in: ${used.join(', ')}</div>` : ''}</div>`;
+  document.querySelectorAll('#tree-svg .n').forEach(n => { n.classList.toggle('on', n.dataset.s === s.name); });
   document.querySelectorAll('#tree-svg .e').forEach(e => e.classList.toggle('on', e.dataset.s === s.name || (e.dataset.g === s.group && e.dataset.k === 'g')));
 }
-function initTree() {
+function initGraph() {
   const svg = $('#tree-svg'), fig = $('#tree');
-  const draw = () => {
-    const W = fig.clientWidth, H = fig.clientHeight;
-    if (!W || !H) return;
-    const cx = W / 2, cy = H / 2, narrow = W < 700;
-    const rx2 = Math.max(110, W / 2 - (narrow ? 96 : 150)), ry2 = Math.max(110, H / 2 - 34);
-    const rx1 = rx2 * .45, ry1 = ry2 * .45;
-    const groups = D.skills, total = groups.reduce((a, g) => a + g.items.length + 1, 0), step = Math.PI * 2 / total;
-    let a = -Math.PI / 2 - step * (groups[0].items.length + 1) / 2, E = '', N = '', G = '';
-    groups.forEach(g => {
-      const span = step * (g.items.length + 1), mid = a + span / 2;
-      const gx = cx + rx1 * Math.cos(mid), gy = cy + ry1 * Math.sin(mid);
-      E += `<path class="e" data-g="${esc(g.group)}" data-k="g" d="M${cx},${cy} L${gx},${gy}"/>`;
-      g.items.forEach((it, i) => {
-        const ang = a + step * (i + 1), x = cx + rx2 * Math.cos(ang), y = cy + ry2 * Math.sin(ang);
-        const qx = cx + rx2 * .8 * Math.cos(mid), qy = cy + ry2 * .8 * Math.sin(mid);
-        E += `<path class="e" data-s="${esc(it.name)}" data-g="${esc(g.group)}" d="M${gx},${gy} Q${qx},${qy} ${x},${y}"/>`;
-        const r = 4 + it.level * 1.5, c = Math.cos(ang);
-        const anc = c > .06 ? 'start' : c < -.06 ? 'end' : 'middle';
-        const tx = anc === 'start' ? r + 6 : anc === 'end' ? -r - 6 : 0;
-        const ty = anc === 'middle' ? (Math.sin(ang) > 0 ? r + 17 : -r - 8) : 5;
-        N += `<g class="n" tabindex="0" role="button" aria-label="${esc(it.name)}: ${esc(D.skillLevels[it.level - 1])}" data-s="${esc(it.name)}" transform="translate(${x},${y})"><circle r="${r}"/><circle class="lv" r="${r * it.level / 5}"/><text x="${tx}" y="${ty}" text-anchor="${anc}" font-size="${narrow ? 13 : 15}">${esc(it.name)}</text></g>`;
-      });
-      const gw = g.group.length * 8.4 + 14;
-      G += `<g class="g" transform="translate(${gx},${gy})"><rect class="bg" x="${-gw / 2}" y="-12" width="${gw}" height="24" rx="4"/><text text-anchor="middle" y="5">${esc(g.group)}</text></g>`;
-      a += span;
+  const groups = D.skills, total = groups.reduce((a, g) => a + g.items.length + 1, 0), step = Math.PI * 2 / total;
+  let a = -Math.PI / 2 - step * (groups[0].items.length + 1) / 2, E = '', N = '', G = '';
+  groups.forEach(g => {
+    const c = colorOf(g.group), span = step * (g.items.length + 1), mid = a + span / 2;
+    const gx = R1 * Math.cos(mid), gy = R1 * Math.sin(mid);
+    E += `<path class="e" stroke="${c}" data-g="${esc(g.group)}" data-k="g" d="M0,0 L${gx},${gy}"/>`;
+    g.items.forEach((it, i) => {
+      const ang = a + step * (i + 1), x = R2 * Math.cos(ang), y = R2 * Math.sin(ang);
+      const qx = (R1 + 70) * Math.cos(ang), qy = (R1 + 70) * Math.sin(ang);
+      E += `<path class="e" stroke="${c}" data-s="${esc(it.name)}" data-g="${esc(g.group)}" d="M${gx},${gy} Q${qx},${qy} ${x},${y}"/>`;
+      const r = 3 + it.level * 2.2, deg = ang * 180 / Math.PI, left = Math.cos(ang) < 0;
+      N += `<g class="n" tabindex="0" role="button" aria-label="${esc(it.name)}, ${esc(D.skillLevels[it.level - 1])}" data-s="${esc(it.name)}" transform="translate(${x},${y})">
+        <circle class="ring" r="${r + 5}" stroke="${c}"/><circle r="${r}" fill="${c}"/>
+        <text transform="rotate(${left ? deg + 180 : deg})" x="${left ? -(r + 8) : r + 8}" y="4" text-anchor="${left ? 'end' : 'start'}">${esc(it.name)}</text></g>`;
     });
-    const mw = D.person.name.length * 9.5 + 20;
-    svg.innerHTML = E + G + N + `<g class="me" transform="translate(${cx},${cy})"><rect class="bg" x="${-mw / 2}" y="-15" width="${mw}" height="30" fill="var(--bg)"/><text text-anchor="middle" y="6">${esc(D.person.name)}</text></g>`;
-    showSkill(allSkills().find(k => k.name === selected) || allSkills()[0]);
-  };
-  const pick = t => { const n = t.closest('.n'); if (n) showSkill(allSkills().find(k => k.name === n.dataset.s)); };
-  svg.addEventListener('click', e => pick(e.target));
-  svg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(e.target); } });
-  const treeRO = new ResizeObserver(draw); treeRO.observe(fig);
+    const lx = (R1 + 2) * Math.cos(mid), ly = (R1 + 2) * Math.sin(mid), anc = Math.abs(Math.cos(mid)) < .3 ? 'middle' : Math.cos(mid) > 0 ? 'start' : 'end';
+    G += `<g class="g"><circle cx="${gx}" cy="${gy}" r="9" fill="${c}"/><text x="${lx + (anc === 'start' ? 14 : anc === 'end' ? -14 : 0)}" y="${ly + (anc === 'middle' ? (Math.sin(mid) > 0 ? 26 : -16) : 4)}" text-anchor="${anc}">${esc(g.group.toLowerCase())}</text></g>`;
+    a += span;
+  });
+  svg.innerHTML = `<g id="vp">${E}${G}${N}<g class="me"><circle r="30"/><text text-anchor="middle" y="4">${esc(D.person.name.split(' ')[0].toLowerCase())}</text></g></g>`;
+  const vp = $('#vp');
+  const apply = () => vp.setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
+  const fit = () => { const W = fig.clientWidth, H = fig.clientHeight; view.k = Math.min(W, H - 40) / (2 * (R2 + (W < 600 ? 120 : 105))); view.x = W / 2; view.y = (H - 30) / 2; apply(); };
+  fit(); const graphRO = new ResizeObserver(fit); graphRO.observe(fig);
+  $('#legend').innerHTML = D.skillLevels.map((l, i) => { const d = (3 + (i + 1) * 2.2) * 2 * .8; return `<span><b style="width:${d}px;height:${d}px"></b>${esc(l.toLowerCase())}</span>`; }).join('');
+  $('#reset').onclick = fit;
+  // pan, zoom, pinch
+  const pts = new Map(); let moved = 0, last = null, pinch = null;
+  fig.addEventListener('pointerdown', e => { if (e.target.closest('.hud')) return; fig.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; last = { x: e.clientX, y: e.clientY }; if (pts.size === 2) { const [p, q] = [...pts.values()]; pinch = { d: Math.hypot(p.x - q.x, p.y - q.y), k: view.k }; } fig.classList.add('drag'); });
+  fig.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2 && pinch) { const [p, q] = [...pts.values()]; const r = fig.getBoundingClientRect(); zoomAt((p.x + q.x) / 2 - r.left, (p.y + q.y) / 2 - r.top, pinch.k * Math.hypot(p.x - q.x, p.y - q.y) / pinch.d / view.k); moved = 99; return; }
+    const dx = e.clientX - last.x, dy = e.clientY - last.y; moved += Math.abs(dx) + Math.abs(dy); last = { x: e.clientX, y: e.clientY };
+    view.x += dx; view.y += dy; apply();
+  });
+  const end = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (!pts.size) fig.classList.remove('drag'); if (pts.size === 1) last = [...pts.values()][0]; };
+  fig.addEventListener('pointerup', e => { if (moved < 6) { const n = document.elementFromPoint(e.clientX, e.clientY)?.closest('.n'); if (n) showSkill(allSkills().find(k => k.name === n.dataset.s)); } end(e); });
+  fig.addEventListener('pointercancel', end);
+  const zoomAt = (px, py, f) => { const k = Math.max(.35, Math.min(3.5, view.k * f)); f = k / view.k; view.x = px - (px - view.x) * f; view.y = py - (py - view.y) * f; view.k = k; apply(); };
+  fig.addEventListener('wheel', e => { e.preventDefault(); const r = fig.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * .0015)); }, { passive: false });
+  svg.addEventListener('keydown', e => { const n = e.target.closest('.n'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showSkill(allSkills().find(k => k.name === n.dataset.s)); } });
+  showSkill(allSkills()[0]);
 }
 
 /* ---------- routing + project pages ---------- */
@@ -110,8 +124,8 @@ function openDetail(p) {
   $('#home').hidden = true;
   const d = $('#detail'); d.hidden = false;
   const sec = s => `<h2>${esc(s.h)}</h2>${s.p ? `<p>${esc(s.p)}</p>` : ''}${s.list ? `<ul>${s.list.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}${s.code ? `<details><summary>${esc(s.code.label)}</summary><pre><code>${esc(s.code.text)}</code></pre></details>` : ''}`;
-  const meta = [catName[p.category], p.course, p.dates, p.status].filter(Boolean).map(esc).join(', ');
-  d.innerHTML = `<a class="back" href="#projects">Back to all projects</a>
+  const meta = [catName[p.category], p.course, p.dates, p.status].filter(Boolean).map(x => esc(String(x).toLowerCase())).join(' · ');
+  d.innerHTML = `<a class="back" href="#projects">← all projects</a>
     <h1>${esc(p.title)}</h1><p class="meta">${meta}</p>
     <p class="lead">${esc(p.summary)}</p>
     <div class="mine"><b>My part</b>${esc(p.role)}</div>
@@ -120,7 +134,7 @@ function openDetail(p) {
     ${p.gallery ? p.gallery.map(g => `<figure><img src="${esc(g.src)}" alt="${esc(g.caption)}" loading="lazy"><figcaption>${esc(g.caption)}${g.pdf ? `. <a href="${esc(g.pdf)}" rel="noopener">Open the PDF</a>` : ''}</figcaption></figure>`).join('') : ''}
     ${p.viewer ? `<h2>The printed parts</h2><p>These are the actual print files. Drag to turn a part, scroll or pinch to zoom.</p>
       <div class="viewer"><div class="stage" id="stage"><div class="msg" id="vmsg">Loading the 3D viewer…</div></div>
-      <div class="parts" id="parts">${p.viewer.parts.map((pt, i) => `<button data-i="${i}" aria-pressed="${i === 0}">${esc(pt.name)}</button>`).join('')}</div></div>` : ''}
+      <div class="parts" id="parts">${p.viewer.parts.map((pt, i) => `<button class="chip" data-i="${i}" aria-selected="${i === 0}">${esc(pt.name)}</button>`).join('')}</div></div>` : ''}
     <p class="tools">Tools: ${p.tags.map(esc).join(', ')}</p>
     ${p.links?.length ? `<p>${p.links.map(l => `<a href="${esc(l.url)}" rel="noopener">${esc(l.label)}</a>`).join('  /  ')}</p>` : ''}`;
   window.scrollTo(0, 0);
@@ -144,7 +158,7 @@ async function startViewer(parts) {
   scene.add(new THREE.HemisphereLight(0xffffff, 0x998877, 1.5));
   const dl = new THREE.DirectionalLight(0xffffff, 1.5); dl.position.set(1, 2, 1.5); scene.add(dl);
   const controls = new OrbitControls(cam, renderer.domElement); controls.enableDamping = true;
-  const mat = new THREE.MeshStandardMaterial({ color: 0xe8e4dc, roughness: .7, metalness: 0 });
+  const mat = new THREE.MeshStandardMaterial({ color: 0x2f6fdf, roughness: .6, metalness: 0 });
   let mesh = null, alive = true;
   const size = () => { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); };
   const viewRO = new ResizeObserver(size); viewRO.observe(stage); size();
@@ -164,7 +178,7 @@ async function startViewer(parts) {
       msg.style.display = 'none';
     }).catch(() => { msg.textContent = 'This part did not load.'; });
   };
-  $('#parts').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#parts button').forEach(c => c.setAttribute('aria-pressed', c === b)); load(+b.dataset.i); };
+  $('#parts').onclick = e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('#parts button').forEach(c => c.setAttribute('aria-selected', c === b)); load(+b.dataset.i); };
   load(0);
   const loop = () => { if (!alive) return; controls.update(); renderer.render(scene, cam); requestAnimationFrame(loop); };
   loop();
