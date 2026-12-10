@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yamin Osman</title>
+<meta name="claude:search" content="Personal homepage of an engineering student who writes embedded firmware and is building a RISC-V CPU. A short first-person intro, projects grouped by solar car, coursework and personal, an interactive skill tree, and a dated notebook of progress. Plain, warm, single-column personal website with project write-ups, drawings and a 3D part viewer.">
+<meta name="description" content="Yamin Osman: engineering student at McMaster. Solar car firmware, a RISC-V CPU in Verilog, and notes on what I'm building.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Caveat:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header class="top">
+  <a class="home" href="#">Yamin Osman</a>
+  <nav aria-label="Sections"><a href="#projects">Projects</a><a href="#skills">Skills</a><a href="#notebook">Notebook</a></nav>
+</header>
+
+<main id="home" class="wrap">
+  <section class="intro">
+    <h1 id="hello">Hi, I'm Yamin.</h1>
+    <div id="about"></div>
+  </section>
+
+  <section id="projects">
+    <h2>Projects</h2>
+    <div id="groups"></div>
+  </section>
+
+  <section id="skills">
+    <h2>Skills</h2>
+    <p class="sub" id="skills-sub"></p>
+    <div class="tree-box">
+      <div class="fig" id="tree"><svg id="tree-svg"></svg></div>
+      <p class="scribble" aria-hidden="true">tap a skill</p>
+      <div class="skill-card" id="skill-card" aria-live="polite"></div>
+    </div>
+    <div class="skill-list" id="skill-list"></div>
+  </section>
+
+  <section id="notebook">
+    <h2>Notebook</h2>
+    <p class="sub">Small updates as things get built, newest first.</p>
+    <ol class="notes" id="notes"></ol>
+  </section>
+</main>
+
+<article class="wrap detail" id="detail" hidden></article>
+
+<footer class="wrap foot" id="foot"></footer>
+<p class="loadfail" id="loadfail" hidden>The page content didn't load. Open this site through a web server (GitHub Pages, or <code>python -m http.server</code>), not as a local file.</p>
+<script src="app.js"></script>
+</body>
+</html>
