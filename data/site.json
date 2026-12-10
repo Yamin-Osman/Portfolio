@@ -32,7 +32,7 @@
   "now": [
     {
       "project": "dib-port",
-      "text": "Porting the solar car's driver interface board to ESP-IDF. My drivers got merged, so next up is SIL and HIL testing once the boards are built."
+      "text": "Still porting the solar car's driver interface board to ESP-IDF. Once it's done we run SIL tests, and the hardware and HIL testing happens when the boards arrive in January."
     },
     {
       "project": "riscv-cpu",
@@ -68,8 +68,8 @@
       "title": "Driver interface board: Arduino to ESP-IDF",
       "dates": "Nov 2026 – present",
       "status": "In progress",
-      "summary": "Moving the solar car's driver interface board off Arduino and onto ESP-IDF, so we can actually test the firmware before the hardware exists.",
-      "role": "I'm the firmware architect on this one, and I'm in charge of SIL and HIL testing for the board. The config, ADC and DAC code I wrote is merged.",
+      "summary": "Moving the solar car's driver interface board off Arduino and onto ESP-IDF, so we can test the firmware before the hardware even shows up.",
+      "role": "I'm the firmware architect for the port, and I'm in charge of testing the board, SIL first and then HIL once the hardware is here.",
       "tags": [
         "ESP-IDF",
         "FreeRTOS",
@@ -84,13 +84,21 @@
           "p": "Arduino is great for getting started, but it hides a lot of what the ESP32 is actually doing, and there was no way to test anything without the car. ESP-IDF makes everything explicit, and it means we can run the firmware on a laptop."
         },
         {
+          "h": "Where it's at",
+          "list": [
+            "Still porting. The pin config and the ADC and DAC drivers are in, and the rest of the board's firmware is next.",
+            "Once the port's done, we run SIL tests in QEMU.",
+            "The boards arrive in January, and that's when the hardware and HIL testing happens."
+          ]
+        },
+        {
           "h": "What I've done",
           "list": [
             "Went through the schematics and mapped all 21 signals on the ESP32 (SPI, CAN, I2C, PWM and the switch inputs), checking which pins are strapping or input-only. Wrote the GPIO setup and got it booting in QEMU.",
             "Ported the ADS1118 ADC driver over to ESP-IDF's SPI master driver.",
             "Wrote the MCP4822 DAC driver that sets the throttle and regen voltages. It runs at 2x gain so the output can reach the motor controller's 4.5 V max after a 1.47x op-amp stage, clamps at code 3061 in software, masks data to 12 bits and starts both channels at 0 V.",
             "Set the safe boot states for the CAN transceiver's shutdown pin and the USB-C power switch.",
-            "Set up QEMU + pytest so the firmware gets tested before it goes anywhere near a board. HIL testing starts once the boards are assembled."
+            "Got QEMU running for SIL testing, starting from my own ESP32 test rig. The pin config already boots in it."
           ]
         },
         {
@@ -137,7 +145,14 @@
           "p": "While my PR was open, a teammate moved all the CAN IDs into a shared header. I merged main into my branch, kept their layout, moved my 8-byte fix into the new file as its own commit, cleaned up a stray edit and made sure everything still compiled."
         }
       ],
-      "links": []
+      "links": [],
+      "gallery": [
+        {
+          "video": "assets/solar/media/bms_fault_test.mp4",
+          "poster": "assets/solar/media/bms_poster.jpg",
+          "caption": "Testing the fault warnings: sending fake BMS messages from PCAN-View and watching the driver display throw a critical warning"
+        }
+      ]
     },
     {
       "id": "lighting",
@@ -325,6 +340,15 @@
       ],
       "gallery": [
         {
+          "src": "assets/coursework/drawings/gripper_photo.jpg",
+          "caption": "The finished gripper, rubber bands and all"
+        },
+        {
+          "video": "assets/coursework/media/demo.mp4",
+          "poster": "assets/coursework/media/demo_poster.jpg",
+          "caption": "Demo day: scanning an order, then the receipt our code printed (sped up 2x)"
+        },
+        {
           "src": "assets/coursework/drawings/exploded_view-1.png",
           "caption": "The exploded assembly drawing I made in Inventor",
           "pdf": "assets/coursework/drawings/exploded_view.pdf"
@@ -344,7 +368,7 @@
           "url": "assets/coursework/code/warehouse.py"
         }
       ],
-      "thumb": "assets/coursework/drawings/exploded_view-1.png"
+      "thumb": "assets/coursework/drawings/gripper_thumb.jpg"
     },
     {
       "id": "riscv-cpu",
@@ -743,7 +767,7 @@
     {
       "date": "2026-12",
       "project": "dib-port",
-      "text": "My config, ADC and DAC PR got merged."
+      "text": "My config, ADC and DAC code got merged. The rest of the port is still in progress."
     },
     {
       "date": "2026-12",
