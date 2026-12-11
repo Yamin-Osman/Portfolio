@@ -149,7 +149,7 @@
         },
         {
           "h": "Dealing with a merge conflict",
-          "p": "While my PR was open, a teammate moved all the CAN IDs into a shared header. I merged main into my branch, kept their layout, moved my 8-byte fix into the new file as its own commit, cleaned up a stray edit and made sure everything still compiled."
+          "p": "While my PR was open, a teammate moved all the CAN IDs into a shared header. I merged main into my branch, kept their layout, moved my 8-byte fix into the new file as its own commit, cleaned up a stray edit and made sure everything still compiled. The PR has since been reviewed and merged into the team's main branch."
         }
       ],
       "links": [],
@@ -746,6 +746,11 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-11",
+      "project": "bms-can",
+      "text": "My BMS parser fix got reviewed and merged into the team's main branch."
+    },
     {
       "date": "2026-12-11",
       "project": "dib-port",
