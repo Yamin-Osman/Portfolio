@@ -32,7 +32,7 @@
   "now": [
     {
       "project": "dib-port",
-      "text": "Still porting the solar car's driver interface board to ESP-IDF. The drivers, the gear and lighting logic and the 20 ms control loop are in; CAN messages are next. Then SIL tests, and the hardware and HIL testing happens when the boards arrive in January."
+      "text": "Porting the solar car's driver interface board to ESP-IDF. The drivers, gear and lighting logic, control loop and CAN message logic are in, and 24 SIL tests pass in QEMU. Next: finishing the port before the boards arrive in January for HIL testing."
     },
     {
       "project": "riscv-cpu",
@@ -87,8 +87,8 @@
         {
           "h": "Where it's at",
           "list": [
-            "Still porting. The pin config, the ADC, DAC and switch expander drivers, the gear and lighting logic, and the 20 ms control loop that ties them together are in. CAN messages are next.",
-            "Once the port's done, we run SIL tests in QEMU.",
+            "Still porting. The pin config, the ADC, DAC and switch expander drivers, the gear and lighting logic, the 20 ms control loop and the CAN message logic are in. Actually sending and receiving on the CAN bus is next.",
+            "SIL tests are running: 24 tests of the gear, lighting and CAN logic pass in QEMU.",
             "The boards arrive in January, and that's when the hardware and HIL testing happens."
           ]
         },
@@ -101,6 +101,8 @@
             "Wrote an I2C driver for the MCP23008 GPIO expander, which reads the turn signal, hazard and gear switches and drives the horn relay. It puts the chip in a known state at boot (the expander doesn't reset when the ESP32 does) and latches the horn off before switching that pin to an output, so it can't blip on at startup.",
             "Wrote the gear and lighting logic as plain functions with no hardware calls, so they can be tested on a laptop: gear from the selector switches (both switches on falls back to neutral), turn signals that flash at about 82 per minute to meet the race rules' 60 to 120, hazards that flash both sides in sync, a brake light that works independently of the signals, and a flashing battery-fault strobe.",
             "Wrote the FreeRTOS task that runs every 20 ms on a fixed schedule: it reads the switches, keeps the last good reading if one I2C read fails (so a glitch can't blank the hazards), and logs a failure once when it starts and once when it recovers instead of flooding the log 50 times a second.",
+            "Wrote the logic for the board's CAN status message (gear, turn signals, hazards, brake packed into one byte for the dashboard) and for reading the power board's fault byte to trigger the battery-fault strobe, with a length check so a short frame can't be misread.",
+            "Designed 24 test cases for the gear, lighting and CAN logic and set up a separate test project that runs them in QEMU. Every bug I hit along the way became a test, like the brake light switching off during a turn signal and a missed fault bit from an operator-precedence mistake.",
             "Updated the pin map when the board got a new hardware revision (two PWM pins swapped and a new interrupt line).",
             "Set the safe boot states for the CAN transceiver's shutdown pin and the USB-C power switch.",
             "Got QEMU running for SIL testing, starting from my own ESP32 test rig. The pin config already boots in it."
@@ -744,6 +746,11 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-11",
+      "project": "dib-port",
+      "text": "24 SIL tests passing in QEMU for the gear, lighting and CAN logic. Every bug from tonight is now a test, so none of them can sneak back in."
+    },
     {
       "date": "2026-12-11",
       "project": "dib-port",
