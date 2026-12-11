@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-09",
+  "updated": "2026-12-11",
   "person": {
     "name": "Yamin Osman",
     "role": "Embedded firmware and digital design",
@@ -32,7 +32,7 @@
   "now": [
     {
       "project": "dib-port",
-      "text": "Still porting the solar car's driver interface board to ESP-IDF. Once it's done we run SIL tests, and the hardware and HIL testing happens when the boards arrive in January."
+      "text": "Still porting the solar car's driver interface board to ESP-IDF. The drivers for the ADC, DAC and switch expander are in; gear, lights and CAN logic are next. Then SIL tests, and the hardware and HIL testing happens when the boards arrive in January."
     },
     {
       "project": "riscv-cpu",
@@ -75,6 +75,7 @@
         "FreeRTOS",
         "C++",
         "SPI",
+        "I2C",
         "Altium",
         "QEMU"
       ],
@@ -86,7 +87,7 @@
         {
           "h": "Where it's at",
           "list": [
-            "Still porting. The pin config and the ADC and DAC drivers are in, and the rest of the board's firmware is next.",
+            "Still porting. The pin config, the ADC and DAC drivers, and the I2C driver for the switch expander are in. Gear, lights and CAN logic are next.",
             "Once the port's done, we run SIL tests in QEMU.",
             "The boards arrive in January, and that's when the hardware and HIL testing happens."
           ]
@@ -97,6 +98,8 @@
             "Went through the schematics and mapped all 21 signals on the ESP32 (SPI, CAN, I2C, PWM and the switch inputs), checking which pins are strapping or input-only. Wrote the GPIO setup and got it booting in QEMU.",
             "Ported the ADS1118 ADC driver over to ESP-IDF's SPI master driver.",
             "Wrote the MCP4822 DAC driver that sets the throttle and regen voltages. It runs at 2x gain so the output can reach the motor controller's 4.5 V max after a 1.47x op-amp stage, clamps at code 3061 in software, masks data to 12 bits and starts both channels at 0 V.",
+            "Wrote an I2C driver for the MCP23008 GPIO expander, which reads the turn signal, hazard and gear switches and drives the horn relay. It puts the chip in a known state at boot (the expander doesn't reset when the ESP32 does) and latches the horn off before switching that pin to an output, so it can't blip on at startup.",
+            "Updated the pin map when the board got a new hardware revision (two PWM pins swapped and a new interrupt line).",
             "Set the safe boot states for the CAN transceiver's shutdown pin and the USB-C power switch.",
             "Got QEMU running for SIL testing, starting from my own ESP32 test rig. The pin config already boots in it."
           ]
@@ -739,6 +742,11 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-11",
+      "project": "dib-port",
+      "text": "Wrote the I2C driver for the board's GPIO expander, the chip that reads the turn signal and gear switches and drives the horn. It builds; real testing waits for the boards in January."
+    },
     {
       "date": "2026-12-09",
       "project": "site",
