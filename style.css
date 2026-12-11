@@ -50,7 +50,7 @@ code{font-family:var(--mono);font-size:.86em;background:var(--panel);border:1px 
 /* graph */
 .graph-sec{margin-top:36px}
 .graph{position:relative;height:clamp(460px,72vh,720px);max-width:1180px;margin:0 auto;border-block:1px solid var(--rule);
-  background:transparent;overflow:hidden;touch-action:none;cursor:grab}
+  background:transparent;overflow:hidden;touch-action:pan-y;cursor:grab}
 @media(min-width:1220px){.graph{border:1px solid var(--rule);border-radius:12px}}
 .graph.drag{cursor:grabbing}
 .graph svg{position:absolute;inset:0;width:100%;height:100%}
@@ -145,3 +145,9 @@ pre code{background:none;border:0;padding:0;font-size:inherit}
 body>header,body>main,body>article,body>footer{position:relative}
 .graph-sec .lead-in{margin:0 auto 10px;color:var(--muted);font-size:16px}
 figure img,.pj img{border-color:rgba(255,255,255,.18)}
+
+.zoom-hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:rgba(6,9,20,.85);
+  border:1px solid var(--rule);color:var(--muted);font:12px var(--mono);opacity:0;transition:opacity .25s;pointer-events:none}
+.zoom-hint.show{opacity:1}
+@media(hover:none){.zoom-hint{display:none}}
+.zoom-btns{display:flex;gap:6px}.zoom-btns button:not(#reset){min-width:34px;font-size:15px;padding:2px 8px}

@@ -127,7 +127,14 @@ function initGraph() {
   fig.addEventListener('pointerup', e => { if (moved < 6) { const n = document.elementFromPoint(e.clientX, e.clientY)?.closest('.n'); if (n) showSkill(allSkills().find(k => k.name === n.dataset.s)); } end(e); });
   fig.addEventListener('pointercancel', end);
   const zoomAt = (px, py, f) => { const k = Math.max(.35, Math.min(3.5, view.k * f)); f = k / view.k; view.x = px - (px - view.x) * f; view.y = py - (py - view.y) * f; view.k = k; apply(); };
-  fig.addEventListener('wheel', e => { e.preventDefault(); const r = fig.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * .0015)); }, { passive: false });
+  // plain scrolling passes through to the page; only ctrl/cmd + scroll (or a trackpad pinch) zooms
+  let hintT; const hint = $('#zoom-hint');
+  fig.addEventListener('wheel', e => {
+    if (!(e.ctrlKey || e.metaKey)) { if (hint) { hint.classList.add('show'); clearTimeout(hintT); hintT = setTimeout(() => hint.classList.remove('show'), 1400); } return; }
+    e.preventDefault(); const r = fig.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * .0015));
+  }, { passive: false });
+  $('#zin').onclick = () => zoomAt(fig.clientWidth / 2, fig.clientHeight / 2, 1.3);
+  $('#zout').onclick = () => zoomAt(fig.clientWidth / 2, fig.clientHeight / 2, 1 / 1.3);
   svg.addEventListener('keydown', e => { const n = e.target.closest('.n'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showSkill(allSkills().find(k => k.name === n.dataset.s)); } });
   showSkill(allSkills()[0]);
 }

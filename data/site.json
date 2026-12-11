@@ -741,11 +741,22 @@
             "riscv-cpu",
             "esp32-sil"
           ]
+        },
+        {
+          "name": "MATLAB",
+          "level": 2,
+          "note": "Picked it up in the labs for MATH 1ZC3 (linear algebra).",
+          "projects": []
         }
       ]
     }
   ],
   "log": [
+    {
+      "date": "2026-12-11",
+      "project": "site",
+      "text": "Moved the skill map below the projects and stopped it from zooming when you scroll past it (tip from Zain). Added MATLAB."
+    },
     {
       "date": "2026-12-11",
       "project": "bms-can",

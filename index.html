@@ -16,7 +16,7 @@
 <canvas id="stars" aria-hidden="true"></canvas>
 <header class="top">
   <a class="home" href="#">yamin osman</a>
-  <nav aria-label="Sections"><a href="#graph">skills</a><a href="#projects">projects</a><a href="#notebook">log</a></nav>
+  <nav aria-label="Sections"><a href="#projects">projects</a><a href="#graph">skills</a><a href="#notebook">log</a></nav>
 </header>
 
 <main id="home">
@@ -25,24 +25,25 @@
     <div id="about"></div>
   </section>
 
-  <section id="graph" class="graph-sec">
-    <p class="lead-in wrap" id="graph-lead"></p>
-    <div class="graph" id="tree" tabindex="-1">
-      <svg id="tree-svg" aria-label="Skill graph"></svg>
-      <div class="hud">
-        <span>drag to look around, scroll or pinch to zoom</span>
-        <span class="legend" id="legend"></span>
-        <button id="reset" type="button">reset</button>
-      </div>
-    </div>
-    <div class="card wrap" id="skill-card" aria-live="polite"></div>
-    <div class="skill-list wrap" id="skill-list"></div>
-  </section>
-
   <section id="projects" class="wrap">
     <h2>stuff I've built</h2>
     <div class="chips" id="filters" role="tablist"></div>
     <div id="plist"></div>
+  </section>
+
+  <section id="graph" class="graph-sec">
+    <p class="lead-in wrap" id="graph-lead"></p>
+    <div class="graph" id="tree" tabindex="-1">
+      <svg id="tree-svg" aria-label="Skill graph"></svg>
+      <div class="zoom-hint" id="zoom-hint">hold ctrl (or ⌘) and scroll to zoom</div>
+      <div class="hud">
+        <span>drag to look around, pinch or use + / &minus; to zoom</span>
+        <span class="legend" id="legend"></span>
+        <span class="zoom-btns"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">&minus;</button><button id="reset" type="button">reset</button></span>
+      </div>
+    </div>
+    <div class="card wrap" id="skill-card" aria-live="polite"></div>
+    <div class="skill-list wrap" id="skill-list"></div>
   </section>
 
   <section id="notebook" class="wrap">
