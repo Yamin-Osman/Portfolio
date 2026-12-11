@@ -6,7 +6,7 @@ const fmtDate = d => { const [y, m, day] = String(d).split('-'); return day ? `$
 
 let D = null, byId = {}, catName = {}, viewerCleanup = null, selected = null;
 
-fetch('data/site.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+fetch('data/site.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
   .then(data => { D = data; init(); })
   .catch(() => { $('#loadfail').hidden = false; });
 
