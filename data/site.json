@@ -754,11 +754,6 @@
   "log": [
     {
       "date": "2026-12-11",
-      "project": "site",
-      "text": "Moved the skill map below the projects and stopped it from zooming when you scroll past it (tip from Zain). Added MATLAB."
-    },
-    {
-      "date": "2026-12-11",
       "project": "bms-can",
       "text": "My BMS parser fix got reviewed and merged into the team's main branch."
     },
