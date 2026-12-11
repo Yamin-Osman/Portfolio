@@ -113,7 +113,7 @@
           "list": [
             "The ADC and DAC share one SPI bus, each with its own chip select.",
             "The math (bit packing, unit conversions) lives in plain functions I can test on my laptop. Only the SPI calls actually need the board.",
-            "QEMU can't emulate the ADC or DAC, so the drivers have two backends picked at build time: the real chips, or fake ones for SIL."
+            "QEMU can't emulate the ADC or DAC, so the drivers will have two backends picked at build time: the real chips, or fake ones for SIL."
           ]
         }
       ],
