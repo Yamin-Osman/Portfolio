@@ -20,7 +20,6 @@ function init() {
   D.categories.forEach(c => catName[c.id] = c.label);
   const P = D.person;
   $('#hello').textContent = `Hey, I'm ${P.name.split(' ')[0]}.`;
-  $('#graph-lead').textContent = "Here's roughly what I know. Bigger star means I know it better. Click one to see where I've used it.";
   stars();
   $('#about').innerHTML = P.about.map(t => `<p>${esc(t)}</p>`).join('')
     + `<p class="status"><i></i>${esc(P.status)}</p>`

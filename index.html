@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
@@ -32,7 +32,7 @@
   </section>
 
   <section id="graph" class="graph-sec">
-    <p class="lead-in wrap" id="graph-lead"></p>
+    <div class="wrap"><h2>skills</h2></div>
     <div class="graph" id="tree" tabindex="-1">
       <svg id="tree-svg" aria-label="Skill graph"></svg>
       <div class="zoom-hint" id="zoom-hint">hold ctrl (or ⌘) and scroll to zoom</div>
@@ -57,6 +57,6 @@
 
 <footer class="wrap foot" id="foot"></footer>
 <p class="loadfail" id="loadfail" hidden>The page content didn't load. Open this site through a web server (GitHub Pages, or <code>python -m http.server</code>), not as a local file.</p>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
