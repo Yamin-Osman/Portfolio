@@ -22,9 +22,8 @@
         "text": "yaminosman880@gmail.com"
       }
     ],
-    "hometown": "Saskatoon",
     "about": [
-      "I'm in first-year engineering at McMaster (originally from Saskatoon), and I'm planning to go into electrical or computer engineering.",
+      "I'm in first-year engineering at McMaster, and I'm planning to go into electrical or computer engineering.",
       "Most of my free time goes into the McMaster Solar Car team, where I'm on firmware, and a RISC-V CPU I'm building in Verilog. I like anything where code has to talk to real hardware, especially when it doesn't work the first time.",
       "This is where I keep the stuff I've built and what I learned along the way. It's a work in progress, like most of the projects on it."
     ]
@@ -794,6 +793,11 @@
       "date": "2026-12-22",
       "project": "riscv-cpu",
       "text": "Finished all the building blocks for the CPU: register file, immediate generator, program counter and both memories. 45 checks passing with one make test. Next I get to wire them together."
+    },
+    {
+      "date": "2026-12-22",
+      "project": "life",
+      "text": "I'm back! Finals are finally over, time to get back to work."
     },
     {
       "date": "2026-12-11",
