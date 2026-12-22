@@ -23,6 +23,7 @@ Almost every change is an edit to **`data/site.json`**. Commit and push, and Git
 | Change the "Right now" lines | `now` |
 | Add a project | Add an object to `projects`: `id`, `category` (`solar`, `coursework`, `ewb` or `personal`), `title`, `dates`, `status`, `summary`, `role`, `tags`, `sections` |
 | Tick off a RISC-V stage | Set `done: true` on that item in the project's `roadmap` |
+| List what I used for a stage | Add `used` to that `roadmap` item: a list of `label` and `url` |
 | Add a skill or change a level | `skills` (levels 1–4: Learning, Working, Comfortable, Strong) and list the project ids that used it |
 | Add drawings or photos | Put the file in `assets/<project>/` and add it to the project's `gallery` (and `thumb` for the homepage) |
 | Edit the intro | `person.about` and `person.status` |

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11",
+  "updated": "2026-12-22",
   "person": {
     "name": "Yamin Osman",
     "role": "Embedded firmware and digital design",
@@ -36,7 +36,7 @@
     },
     {
       "project": "riscv-cpu",
-      "text": "The ALU and counter are done and passing their testbenches. Register file is next."
+      "text": "All the building blocks are done and passing their testbenches. Next is wiring them into a single-cycle core."
     },
     {
       "project": "ewb-occupancy",
@@ -394,11 +394,39 @@
       "roadmap": [
         {
           "stage": "Counter and ALU with self-checking testbenches",
-          "done": true
+          "done": true,
+          "used": [
+            {
+              "label": "HDLBits",
+              "url": "https://hdlbits.01xz.net/wiki/Main_Page"
+            },
+            {
+              "label": "Icarus Verilog",
+              "url": "https://steveicarus.github.io/iverilog/"
+            },
+            {
+              "label": "GTKWave",
+              "url": "https://gtkwave.github.io/gtkwave/"
+            },
+            {
+              "label": "RISC-V GCC toolchain",
+              "url": "https://github.com/riscv-collab/riscv-gnu-toolchain"
+            },
+            {
+              "label": "Ubuntu on WSL2",
+              "url": "https://learn.microsoft.com/en-us/windows/wsl/"
+            }
+          ]
         },
         {
-          "stage": "Register file, immediate generator, decoder",
-          "done": false
+          "stage": "Register file, immediate generator, program counter and memories",
+          "done": true,
+          "used": [
+            {
+              "label": "Icarus Verilog",
+              "url": "https://steveicarus.github.io/iverilog/"
+            }
+          ]
         },
         {
           "stage": "Single-cycle RV32I core",
@@ -432,7 +460,17 @@
         },
         {
           "h": "So far",
-          "p": "The counter and ALU are done. Each has a testbench that runs through test cases using tasks and counts errors automatically, and it all builds and runs from one Makefile."
+          "p": "All the building blocks are done: counter, ALU, register file, immediate generator, program counter, and instruction and data memory. Each one has a testbench that checks its own results, 45 checks in total, and one make test runs them all. Next up is wiring them into a single-cycle core."
+        },
+        {
+          "h": "What was hard",
+          "p": "Indexing the instruction memory took me three tries. Addresses count bytes but each slot holds 4, so first I was reading the wrong slot, then I cut the address to 8 bits before dividing by 4, which made address 0x100 wrap back to the first instruction. Now it uses bits 9 to 2, and there's a test at 0x100 so it can't come back."
+        }
+      ],
+      "gallery": [
+        {
+          "src": "assets/riscv/riscv_cpu.png",
+          "caption": "How the CPU fits together. The solid blocks are built and tested. The control unit and the wiring between them are next."
         }
       ],
       "links": [
@@ -639,8 +677,8 @@
         },
         {
           "name": "RISC-V (RV32I)",
-          "level": 1,
-          "note": "Learning the ISA as I build the core.",
+          "level": 2,
+          "note": "Can decode RV32I instructions by hand, building the core now.",
           "projects": [
             "riscv-cpu"
           ]
@@ -752,6 +790,11 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-22",
+      "project": "riscv-cpu",
+      "text": "Finished all the building blocks for the CPU: register file, immediate generator, program counter and both memories. 45 checks passing with one make test. Next I get to wire them together."
+    },
     {
       "date": "2026-12-11",
       "project": "bms-can",

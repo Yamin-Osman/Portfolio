@@ -123,6 +123,7 @@ code{font-family:var(--mono);font-size:.86em;background:var(--panel);border:1px 
 .road li{padding-left:28px;position:relative}
 .road li::before{content:"";position:absolute;left:2px;top:.4em;width:13px;height:13px;border:1.5px solid var(--muted);border-radius:3px}
 .road li.done::before{background:var(--c-testing);border-color:var(--c-testing)}
+.road .srcs{display:block;font:13px/1.6 var(--mono);color:var(--muted)}
 figure{margin:24px 0}
 figure video{display:block;width:100%;max-height:640px;border-radius:8px;border:1px solid var(--rule);background:#000}
 figure img{display:block;width:100%;max-height:640px;object-fit:contain;border:1px solid var(--rule);border-radius:8px;background:#fff}

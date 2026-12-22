@@ -157,7 +157,7 @@ function openDetail(p) {
     <p class="lead">${esc(p.summary)}</p>
     <div class="mine"><b>My part</b>${esc(p.role)}</div>
     ${p.sections.map(sec).join('')}
-    ${p.roadmap ? `<h2>Roadmap</h2><ul class="road">${p.roadmap.map(r => `<li class="${r.done ? 'done' : ''}">${esc(r.stage)}</li>`).join('')}</ul>` : ''}
+    ${p.roadmap ? `<h2>Roadmap</h2><ul class="road">${p.roadmap.map(r => `<li class="${r.done ? 'done' : ''}">${esc(r.stage)}${r.used?.length ? `<span class="srcs">used: ${r.used.map(u => u.url ? `<a href="${esc(u.url)}" rel="noopener">${esc(u.label)}</a>` : esc(u.label)).join(', ')}</span>` : ''}</li>`).join('')}</ul>` : ''}
     ${p.gallery ? p.gallery.map(g => `<figure>${g.video ? `<video src="${esc(g.video)}" poster="${esc(g.poster || '')}" controls muted playsinline preload="none"></video>` : `<img src="${esc(g.src)}" alt="${esc(g.caption)}" loading="lazy">`}<figcaption>${esc(g.caption)}${g.pdf ? `. <a href="${esc(g.pdf)}" rel="noopener">Open the PDF</a>` : ''}</figcaption></figure>`).join('') : ''}
     ${p.viewer ? `<h2>The parts in 3D</h2><p>These are the actual files we printed. Drag to spin them around, scroll to zoom.</p>
       <div class="viewer"><div class="stage" id="stage"><div class="msg" id="vmsg">Loading the 3D viewer…</div></div>
