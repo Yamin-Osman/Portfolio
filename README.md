@@ -34,13 +34,7 @@ Then bump `updated`, which shows at the bottom of the page.
 
 ### Writing a project up well
 
-Each project page walks a visitor through the project from start to end, as if I'm sitting beside them. Someone who has never heard of it should understand the whole thing by the last line.
-
-- Start with the problem, in plain words. Explain any term the first time it shows up.
-- Then the plan, how it works, and the steps I took, in order.
-- Keep the real numbers (volts, bytes, tests passing, grams).
-- Say what went wrong and how I found it.
-- End with what I'd change or what's next.
+Write it like I'm explaining the project to someone who's never heard of it. What it is, why I made it, how it works, what went wrong and what I'd change. Keep the real numbers in and don't make it sound fancy.
 
 Each entry in `sections` has a heading `h` and any of `p` (text, or a list of paragraphs), `list` (bullets), `steps` (numbered) and `figs` (pictures or videos).
 

@@ -111,7 +111,8 @@ a.go:hover{border-color:rgba(111,160,255,.6);background:var(--panel2)}
 .pj{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:0 16px 16px;text-decoration:none;overflow:hidden;transition:border-color .15s,transform .15s}
 .pj:hover{border-color:rgba(111,160,255,.6);background:var(--panel2);transform:translateY(-2px)}
 .pj img{width:calc(100% + 32px);max-width:none;margin:0 -16px 14px;aspect-ratio:1.9;object-fit:cover;background:#fff;display:block}
-.pj img[src*="riscv_cpu"]{object-fit:contain;padding:6px 0}
+.pj img[src$="dib.png"],.pj img[src$="doorway.png"],.pj img[src$="how_it_works.png"],.pj img[src$="transaction.png"],.pj img[src$="riscv_cpu.png"]{object-fit:contain;padding:8px}
+.pj img[src$="early_prototype.jpg"]{object-position:50% 45%}
 .pj .pt{font-family:var(--mono);font-weight:700;font-size:16px;line-height:1.35}
 .pj .when{font:12px var(--mono);color:var(--muted);margin-top:4px}
 .pj p{margin:8px 0 12px;font-size:15px;line-height:1.5;color:var(--muted)}

@@ -30,15 +30,15 @@
   "now": [
     {
       "project": "dib-port",
-      "text": "Porting the solar car's driver interface board to ESP-IDF. The drivers, gear and lighting logic, control loop and CAN message logic are in, and 24 SIL tests pass in QEMU. Next up is finishing the port before the boards arrive in January for HIL testing."
+      "text": "Porting the solar car's driver interface board from Arduino to ESP-IDF. The drivers, gear and lighting logic, control loop and CAN message logic are in, and 24 SIL tests pass in QEMU. I still have to finish the port before the boards get here in January, then we do HIL testing."
     },
     {
       "project": "riscv-cpu",
-      "text": "My CPU now runs 27 of the 40 base RISC-V instructions: all the add, subtract, shift and compare ones, plus loading from and storing to memory. Next up is branches, so it can do loops and ifs."
+      "text": "It can run 27 of the 40 base instructions now, so pretty much all the math plus loads and stores. I'm working on branches next so it can do loops and ifs."
     },
     {
       "project": "ewb-occupancy",
-      "text": "Developing a prototype with my EWB team that could be used in the Hatch Centre at McMaster to cut the power it uses when rooms are empty. We're planning to present it at the Mac Impact conference, and to show how the same idea could help in less developed homes that don't have modern electrical systems."
+      "text": "Working on a prototype with my EWB team that could be used in the Hatch Centre at McMaster to lower its power consumption. We're planning on presenting it at the Mac Impact conference, and also showing how it could help in less developed homes that don't have proper electrical systems."
     }
   ],
   "featured": [
@@ -71,8 +71,8 @@
       "title": "Driver interface board: Arduino to ESP-IDF",
       "dates": "Nov 2026 – present",
       "status": "In progress",
-      "summary": "This board is how the solar car listens to its driver. I'm rewriting its firmware so we can test it before the hardware even shows up.",
-      "role": "I'm the firmware architect for the rewrite, and I'm in charge of testing it: first in software, then on the real board once it's here.",
+      "summary": "I'm moving our solar car's driver interface board from Arduino to ESP-IDF, so we can test the firmware before the hardware even shows up.",
+      "role": "I'm the firmware architect for the port and I'm in charge of testing it, so SIL first and then HIL once we have the boards.",
       "tags": [
         "ESP-IDF",
         "FreeRTOS",
@@ -84,73 +84,60 @@
       ],
       "sections": [
         {
-          "h": "What this board does",
-          "p": [
-            "When the driver flips a switch in the car, something has to notice and do something about it. That's this board.",
-            "A small computer on it (an ESP32) reads the switches, runs the lights and the horn, and sets the voltages that tell the motor controller how much throttle or regenerative braking to use. It also tells the rest of the car what's going on over CAN, the network all the car's boards talk on."
-          ],
+          "h": "What it is",
+          "p": "The driver interface board (DIB) deals with everything the driver uses in the car. It has an ESP32 on it that reads the gear, turn signal and hazard switches, controls the lights and the horn, and sends the throttle and regen voltages to the motor controller. It also talks to the other boards in the car over CAN.",
           "figs": [
             {
-              "src": "assets/solar/dib_overview.svg",
-              "caption": "What goes in and what comes out"
+              "src": "assets/solar/dib.png",
+              "caption": "How the board is set up. CAN is dashed because I'm still working on it."
             }
           ]
         },
         {
-          "h": "Why we're rewriting it",
+          "h": "Why we're porting it",
+          "p": "The old code was in Arduino, which is a great way to get started, but it hides a lot of what the ESP32 is actually doing and we couldn't test anything without having the car there. With ESP-IDF you set everything up yourself, and we can run the firmware on a laptop. So hopefully by the time the boards get here in January, most of the software bugs are already gone."
+        },
+        {
+          "h": "Where I started",
           "p": [
-            "The first version was written with Arduino. That's a great way to get started, but it hides a lot of what the chip is actually doing, and there was no way to test anything without the car in front of us.",
-            "ESP-IDF is the toolkit made by the company behind the chip. Everything is out in the open, and I can run the firmware on my laptop in an emulator. So when the boards arrive in January, we should be chasing hardware problems, not software ones."
+            "Before writing anything I went through the schematics and mapped all 21 signals on the ESP32, and checked which pins are strapping pins or input-only. Then the board got a new hardware revision, so I updated the pin map for that too.",
+            "I kept the code that talks to the chips separate from the code that makes the decisions. The decision part is just normal functions with no hardware calls in them, so I can test all of it on my laptop."
           ]
         },
         {
-          "h": "How I planned it",
-          "p": [
-            "I started with the schematics and mapped all 21 signals going in and out of the ESP32. Some pins affect how the chip boots and some can only be inputs, so I checked every one before writing any code. When the board got a new hardware revision, I updated the map to match.",
-            "Then I split the firmware into two layers. The bottom layer talks to the hardware. The top layer makes the decisions, like \"should the left signal be on right now?\", and never touches the hardware at all. That split is what makes it possible to test the important stuff on a laptop."
-          ]
-        },
-        {
-          "h": "Step 1: talking to the chips",
-          "p": "The ESP32 gets help from three other chips, and each one needed its own driver:",
+          "h": "The drivers",
+          "p": "The ESP32 has to talk to three chips, so I needed a driver for each one.",
           "list": [
-            "The ADC (ADS1118) turns voltages into numbers. I moved its driver over to ESP-IDF.",
-            "The DAC (MCP4822) does the opposite and sets the throttle and regen voltages. It can reach the motor controller's 4.5 V maximum, my code caps it there, and both outputs start at 0 V.",
-            "The switch reader (MCP23008) handles the turn signal, hazard and gear switches and drives the horn. It doesn't restart when the ESP32 does, so my code always puts it in a known state first. Otherwise the horn could blip every time the board starts up."
+            "ADS1118 (ADC), which reads voltages. We already had this one in Arduino so I ported it over.",
+            "MCP4822 (DAC), which sets the throttle and regen voltages. The most the motor controller takes is 4.5 V, so I clamp it there in software, and both channels start at 0 V.",
+            "MCP23008 (GPIO expander), which reads the switches and drives the horn relay. It doesn't reset when the ESP32 does, so I have to put it in a known state at boot or the horn could go off for a second on startup."
           ]
         },
         {
-          "h": "Step 2: making the decisions",
-          "p": "With the chips working, I wrote the part that acts like a car:",
-          "list": [
-            "Turn signals flash about 82 times a minute. The race rules ask for 60 to 120.",
-            "Hazards flash both sides together, and the brake light works no matter what the signals are doing.",
-            "If both gear switches somehow read as on, it goes to neutral.",
-            "If the power board reports a battery fault, a warning strobe starts flashing.",
-            "All of this runs every 20 ms, so 50 times a second. If one switch reading fails, it keeps the last good one, so a tiny glitch can't turn the hazards off."
-          ]
-        },
-        {
-          "h": "Step 3: testing it without a car",
+          "h": "Gears and lights",
           "p": [
-            "I wrote 24 tests for the gears, lights and CAN messages, and all of them pass in QEMU, an emulator that pretends to be the ESP32. This is called software-in-the-loop testing, or SIL.",
-            "Every bug I hit along the way became a test. For example, the brake light used to turn off whenever a turn signal was on, which is a pretty bad thing for a brake light to do. Now there's a test that makes sure it never comes back."
+            "The turn signals flash about 82 times a minute, because the race rules want it between 60 and 120. Hazards flash both sides at the same time, and the brake light works even if a turn signal is on. If both gear switches read on at once it just goes to neutral, and there's a strobe that flashes if the power board says there's a battery fault.",
+            "All of that runs in a FreeRTOS task every 20 ms. If one switch read fails it uses the last good one, so the hazards don't cut out because of one bad read."
           ]
         },
         {
-          "h": "Two things I found in a datasheet",
+          "h": "Testing it",
+          "p": "I wrote 24 SIL tests and they all pass. SIL is software in the loop, so the firmware runs in an emulator called QEMU instead of on a real ESP32. Whenever I found a bug I made a test for it. The most annoying one was the brake light turning off whenever a turn signal was on, that took me three tries to fix."
+        },
+        {
+          "h": "Problems I ran into",
           "p": [
-            "While checking the old ADC code against the chip's datasheet, I noticed that one bit was being written to the wrong spot. It's the bit that tells the chip \"this is a real update, please use it\". So the chip had been ignoring every single setting we sent it.",
-            "I also noticed the datasheet says to use SPI mode 1, and our code used mode 0. SPI is how the two chips talk, and the mode is basically the timing they agree on. When I brought it up, it turned out the team had been here before: they'd tried switching to mode 1 on a race day and ran into a lot of problems. Mode 0 works on our hardware, so we're leaving it alone. The datasheet is where I start, but what works on the real car wins."
+            "The biggest one was in the old ADC code. I was checking it against the datasheet and noticed one of the bits in the config register was in the wrong place. That bit is what tells the chip to accept the new settings, so it was ignoring every single config we sent it.",
+            "I also noticed the datasheet says to use SPI mode 1, but our firmware was using mode 0 (the mode is basically which clock edge the chips read and write on). When I brought it up, I found out the team had already run into this. They tried changing it to mode 1 on race day and had a lot of issues, and mode 0 works with our hardware, so we kept it."
           ]
         },
         {
-          "h": "What's next",
-          "p": "The logic for the CAN messages is written and tested, so next is actually sending and receiving them on the bus. Then the boards arrive in January, and I get to test it all on real hardware (hardware-in-the-loop, or HIL)."
+          "h": "What's left",
+          "p": "The CAN message logic is done, but I still need to actually send and receive on the bus. After that it's pretty much waiting for the boards in January so I can start HIL testing on the real hardware."
         }
       ],
       "links": [],
-      "thumb": "assets/solar/dib_overview.svg"
+      "thumb": "assets/solar/dib.png"
     },
     {
       "id": "bms-can",
@@ -158,8 +145,8 @@
       "title": "Battery CAN parsing and fault warnings",
       "dates": "Nov – Dec 2026",
       "status": "Done",
-      "summary": "Code that listens to the solar car's battery and puts a warning on the driver's screen when something's wrong.",
-      "role": "I wrote the code that reads the battery's messages and the checks that trigger the warnings, then tested it all by faking battery messages.",
+      "summary": "C++ code that reads the battery's CAN messages and puts a warning on the driver display when something's wrong.",
+      "role": "I wrote the parser and the fault checks, then tested them with fake CAN messages.",
       "tags": [
         "C++",
         "CAN",
@@ -168,32 +155,20 @@
       ],
       "sections": [
         {
-          "h": "The problem",
-          "p": [
-            "The battery pack in our solar car has its own computer, called the battery management system (BMS). It keeps an eye on the battery and sends out what it sees over CAN, the network all the car's boards share.",
-            "The catch is that those messages are just raw bytes, and nobody can read raw bytes while driving. My job was to turn them into something useful: a clear warning, but only when it matters."
-          ]
+          "h": "What it is",
+          "p": "The solar car's battery has a battery management system (BMS) that's always sending out how the battery is doing over CAN. The driver can't really read CAN messages while driving though, so this code reads them and only shows a warning on the display if something's actually wrong."
         },
         {
-          "h": "Reading the messages",
-          "p": "Each battery message is 8 bytes long with a few different values packed inside. My code unpacks the fault flags, the hottest temperature, and the highest and lowest cell voltages (which come in steps of 0.1 mV)."
+          "h": "How it works",
+          "p": "Each message is 8 bytes. I pull out the fault flags, the peak temperature, and the highest and lowest cell voltage (0.1 mV per bit), and then I check them. You get a critical warning if the BMS reports a fault, if anything goes over 55 °C, or if a cell goes above 4.18 V or below 2.901 V."
         },
         {
-          "h": "Deciding when to warn the driver",
-          "p": "Once I had real numbers, I checked them against the limits. The driver gets a critical warning if:",
-          "list": [
-            "the BMS itself reports a fault",
-            "anything in the pack goes over 55 °C",
-            "a cell goes above 4.18 V or below 2.901 V"
-          ]
+          "h": "The bug I found",
+          "p": "While I was working on this I noticed the frame length was set to 4 bytes, when the messages are 8. So half of every battery message was just getting dropped. I changed it to 8 and that fixed it."
         },
         {
-          "h": "A bug that was hiding half the data",
-          "p": "While I was in there, I noticed the message length was set to 4 bytes instead of 8. So half of every battery message was quietly getting thrown away. It was a small fix, but a pretty important one."
-        },
-        {
-          "h": "Testing it without hurting a battery",
-          "p": "You can't exactly overheat a battery on purpose to see if your warning works. So I used a tool called PCAN-View to send fake battery messages, picked right at the edge of each limit, and watched what the driver's screen did.",
+          "h": "Testing it",
+          "p": "We obviously weren't going to mess with a real battery to see if the warnings work, so I used PCAN-View to send fake messages right at the limits and watched what the display did.",
           "figs": [
             {
               "video": "assets/solar/media/bms_fault_test.mp4",
@@ -203,8 +178,8 @@
           ]
         },
         {
-          "h": "Getting it into the car's code",
-          "p": "While my code was waiting for review, a teammate moved all the CAN message IDs into one shared file, so my version clashed with theirs. I kept their new layout, moved my 8-byte fix into it, cleaned up a stray edit and made sure everything still compiled. It's since been reviewed and merged into the team's main code."
+          "h": "Merging it",
+          "p": "While my PR was open, a teammate moved all the CAN IDs into a shared header, so I had a merge conflict to deal with. I kept their layout, moved my 8-byte fix into the new file and made sure it all still compiled. It got reviewed and merged into main."
         }
       ],
       "links": [],
@@ -216,7 +191,7 @@
       "title": "12 V lighting controller",
       "dates": "Aug 2026",
       "status": "Done",
-      "summary": "My entry for the Solar Car electrical team's design challenge: a circuit that runs the car's turn signals, hazards, brake lights and headlights.",
+      "summary": "My entry for the Solar Car electrical team's design challenge. It controls the turn signals, hazards, brake lights and headlights.",
       "role": "Designed it myself in EasyEDA Pro. My brother (a 3rd-year EE) helped me sanity check things along the way.",
       "tags": [
         "EasyEDA Pro",
@@ -228,7 +203,7 @@
       "sections": [
         {
           "h": "Where I started",
-          "p": "With a pencil. My first idea was simple: give every light its own circuit and its own switch.",
+          "p": "I started with a really rough sketch where every circuit had its own switch.",
           "figs": [
             {
               "src": "assets/lighting/initial_sketch.jpg",
@@ -237,21 +212,18 @@
           ]
         },
         {
-          "h": "The big question: what turns each light on?",
-          "p": "A tiny computer can't power a headlight directly, so something has to sit in between and do the heavy lifting. I also wanted to measure the current going to each circuit, because that's how you find out a bulb has died. I looked at three options:",
-          "list": [
-            "Relays: they work, but they're mechanical and there's no easy way to measure current.",
-            "Separate transistors (MOSFETs): lots of extra wiring to control each one.",
-            "A two-channel driver chip: close, but then I couldn't measure the current for the brake lights and headlights."
+          "h": "Picking a driver",
+          "p": [
+            "The microcontroller can't power the lights directly, so I needed something in between. I also wanted current sensing so you can tell when a bulb dies.",
+            "I looked at relays first, but they're mechanical and there's no easy way to measure current with them. Separate MOSFETs would work but that's a lot of extra gate wiring. I also looked at a two-channel driver, but then I couldn't current-sense the brake lights and headlights. I ended up going with the VNQ5E050AK-E, which is a four-channel automotive high-side driver that does the switching, protection and current sensing all in one chip."
           ]
         },
         {
-          "h": "What I picked",
-          "p": "The VNQ5E050AK-E, a chip made for cars. It has four channels, and it does the switching, the protection and the current measuring all in one package."
-        },
-        {
-          "h": "How it all works together",
-          "p": "An ATmega328P (the same chip as in an Arduino Uno) reads the turn selector, the hazard and headlight switches and the brake pedal. It decides what should be on, blinks the signals in software, and tells the driver chip what to do. A converter steps the car's 12 V down to 5 V to power the brains.",
+          "h": "The design",
+          "p": [
+            "An ATmega328P reads the turn selector, the hazard and headlight switches and the brake pedal, and does the blinking in software. It's powered by a 12 V to 5 V converter off the main battery.",
+            "Every lamp has its own fuse, so if one side shorts the other one still works. It's 2 A for each 16 W headlight, 1 A for each 6 W brake or signal light, and a 10 A main fuse. For the wires I used 18 AWG for the headlights and 20 AWG for everything else, which is about 0.14 V and 0.083 V of drop over a 5 m round trip."
+          ],
           "figs": [
             {
               "src": "assets/lighting/lighting_schematic-1.png",
@@ -261,16 +233,8 @@
           ]
         },
         {
-          "h": "Keeping one problem from becoming two",
-          "p": "Every lamp gets its own fuse, so if one side shorts out, the other side keeps working:",
-          "list": [
-            "2 A for each 16 W headlight, 1 A for each 6 W brake or signal light, and a 10 A main fuse for everything.",
-            "18 AWG wire for the headlights and 20 AWG for the rest. Over a 5 m round trip that only loses about 0.14 V and 0.083 V, which is barely anything."
-          ]
-        },
-        {
           "h": "What I'd change",
-          "p": "Right now every light depends on that one small computer. If it freezes, all the lights go with it, so I'd add a backup path for the brake lights and headlights. The current sensing also can't tell you which side's bulb died, and dimming would be nice to have."
+          "p": "Everything depends on the MCU right now, so if it dies you lose all the lights. I'd add a backup path for the brake lights and headlights. The current sensing also can't tell you which side's bulb died, and PWM dimming would be nice to have."
         }
       ],
       "links": [],
@@ -282,7 +246,7 @@
       "title": "Hatch occupancy sensor",
       "dates": "Nov 2026 – present",
       "status": "In progress",
-      "summary": "A doorway sensor that counts people in and out of a room, so whatever got left on can switch off once everyone's gone.",
+      "summary": "A sensor that counts people going in and out of a room, so stuff that got left on can turn off when nobody's there.",
       "role": "I wrote up the prototype plan (how it works, where it'd be useful, the drawbacks and a parts list) and mocked it up in a simulator with an ESP32 and two sensors.",
       "tags": [
         "ESP32",
@@ -292,63 +256,51 @@
       ],
       "sections": [
         {
-          "h": "Where this came from",
-          "p": [
-            "I'm on the energy team in McMaster's Engineers Without Borders chapter, and we're looking for ways to cut energy use in the Hatch Centre, one of the engineering buildings on campus.",
-            "When we looked at the building's power data, one thing stood out: usage barely dropped on weekends. So a lot of stuff stays on when nobody's around."
-          ]
+          "h": "Why",
+          "p": "I'm on the EWB energy team and we've been looking at ways to cut energy use in the Hatch Centre. When we went through the power data, usage barely went down on weekends, so a lot of stuff is just staying on when nobody's around."
         },
         {
-          "h": "The idea",
+          "h": "How it works",
           "p": [
-            "If a room knew it was empty, it could turn things off by itself. So how does a room know that? You count people as they walk through the door.",
-            "Two small distance sensors sit at the doorway, one behind the other. Whichever one gets blocked first tells you which way the person is walking, and an ESP32 keeps the count."
+            "Two VL53L0X distance sensors go at the doorway. Whichever one trips first tells you if someone's walking in or out, and an ESP32 keeps the count. If the count stays at 0 for a while, it turns off the non-essential stuff with relays or smart plugs, or it can just send a notification.",
+            "Last year's team had an idea where people turned appliances off from an app. This kind of builds on that, except nobody has to do anything."
           ],
           "figs": [
             {
-              "src": "assets/ewb/doorway.svg",
-              "caption": "Looking down at the doorway. The order the sensors trip tells you which way someone's going."
+              "src": "assets/ewb/doorway.png",
+              "caption": "How it keeps track of who's in the room"
             }
           ]
         },
         {
-          "h": "What happens when a room is empty",
-          "p": "Once the count has been at zero for a while, it can switch off anything that isn't essential through relays or smart plugs, or just send someone a notification. Last year's team had an idea where people turned appliances off from an app. This builds on that, except nobody has to remember to do anything."
-        },
-        {
-          "h": "Where it could help",
-          "list": [
-            "Finding rooms that are empty but still using power.",
-            "Older and less developed homes. Newer buildings might already have something like this, but plenty of homes don't have modern electrical systems, and this is cheap and simple enough to add.",
-            "Comparing how many people are in a room with how much power it uses, hour by hour. That gives us real numbers to bring to the conference."
+          "h": "Where it could be used",
+          "p": [
+            "The Hatch Centre is the main one. We also want to show how it could work in less developed homes that don't have proper electrical systems, since it's cheap and pretty simple to set up.",
+            "We could also compare how many people are in a room with how much power it's using every hour. Then we'd have actual numbers to show at the conference."
           ]
         },
         {
-          "h": "What could go wrong",
-          "p": "It's not perfect, and I'd rather say so up front:",
-          "list": [
-            "More people doesn't always mean more power. Five people sitting around chatting use way less than one person running machines in the workshop.",
-            "Two people walking through side by side could get counted as one, and right now there's no good way to tell."
-          ]
+          "h": "Problems with it",
+          "p": "If two people walk through side by side it could count them as one, and I don't have a good fix for that yet. More people also doesn't always mean more power. Five people sitting around talking use way less than one person running machines in the workshop."
         },
         {
-          "h": "What it takes to build one",
+          "h": "Parts",
           "list": [
-            "An ESP32 board",
-            "2 VL53L0X distance sensors (they time how long light takes to bounce back)",
+            "ESP32 dev board",
+            "2 VL53L0X time-of-flight sensors",
             "8 to 10 jumper wires",
-            "A breadboard or perfboard",
-            "A 5 V power supply",
-            "A 3D-printed bracket to hold it all"
+            "Breadboard or perfboard",
+            "5 V power supply",
+            "3D-printed mounting bracket"
           ]
         },
         {
           "h": "What's next",
-          "p": "Building the real prototype. We're planning to present it at the Mac Impact conference in March."
+          "p": "Building the actual prototype. We're planning on presenting it at Mac Impact in March."
         }
       ],
       "links": [],
-      "thumb": "assets/ewb/doorway.svg"
+      "thumb": "assets/ewb/doorway.png"
     },
     {
       "id": "end-effector",
@@ -357,7 +309,7 @@
       "dates": "Oct – Dec 2026",
       "course": "ENGINEER 1P13, team Mon-23",
       "status": "Done",
-      "summary": "We built a 3D-printed hand for a robot arm, plus the code that scans an order and packs it. It picked up all six test objects, from a sponge to a bowl.",
+      "summary": "Our 1P13 project. A 3D-printed gripper for a Q-Arm robot, plus the Python code that scans an order and packs it. It picked up all six test objects.",
       "role": "There were five of us. I wrote sign_up() (account creation with bcrypt-hashed passwords), helped with complete_order(), put the mechanism together in Inventor, made the exploded assembly drawing and wrote the design strategy part of the report.",
       "tags": [
         "Autodesk Inventor",
@@ -395,8 +347,8 @@
       },
       "sections": [
         {
-          "h": "The challenge",
-          "p": "Picture a warehouse where a robot arm packs your order. Our job was to build and code its hand. It had to be one gripper that could pick up a bunch of very different objects without wrecking them, weigh 100 g or less including the screws, and mount on the end of a Q-Arm robot.",
+          "h": "The project",
+          "p": "We had to build and code a gripper that lets a warehouse robot arm pick up a bunch of different objects, from a sponge to a bowl, without wrecking them. It had to be one gripper for everything, 100 g or less including the screws, and it goes on the end of the Q-Arm.",
           "figs": [
             {
               "src": "assets/coursework/drawings/gripper_photo.jpg",
@@ -406,7 +358,7 @@
         },
         {
           "h": "How the gripper works",
-          "p": "One motor spins a gear in the middle. That gear pushes two sliding bars (racks) in opposite directions, and each bar holds a finger. So one motor opens and closes both fingers at once. The housing and cover plate keep everything sliding in a straight line. The bars sit at different heights, so the two arms are shaped differently to make the fingertips meet.",
+          "p": "A servo spins a gear in the middle and the gear pushes two racks in opposite directions. Each rack has a finger on it, so one motor opens and closes both of them. The racks sit at different heights, so the two fingers are shaped a bit differently to make the tips meet.",
           "figs": [
             {
               "src": "assets/coursework/drawings/exploded_view-1.png",
@@ -416,13 +368,10 @@
           ]
         },
         {
-          "h": "It took a few tries",
-          "p": "This is not what we started with:",
-          "list": [
-            "The first version was a rubber band stretched between two sticks, opened with a screw like a car jack. The motor wasn't strong enough to stretch the band, so we dropped it.",
-            "Then we moved to gears. Our first prints didn't leave room for the screws, so the fingers couldn't open all the way. We reprinted with raised fingers, longer mounts and a shorter housing.",
-            "We cut rectangles out of the fingers to save weight.",
-            "The last fix was wrapping rubber bands around the fingertips for grip. So the rubber band made it in after all. Basically no extra weight, and no reprint."
+          "h": "What we tried first",
+          "p": [
+            "Our first prototype was a rubber band stretched between two sticks, and you'd open it with a screw like a car jack. The servo didn't have enough torque to stretch the rubber band though, so we dropped that and went with gears.",
+            "Then our first prints didn't leave any room for the screws, so the fingers couldn't open all the way. We had to reprint it with raised fingers, longer rack mounts and a shorter housing. We also cut rectangles out of the fingers to save weight. The last thing we did was wrap rubber bands around the fingertips for grip, which added basically no weight and we didn't have to print anything again."
           ],
           "figs": [
             {
@@ -432,11 +381,8 @@
           ]
         },
         {
-          "h": "The software",
-          "p": [
-            "A worker logs in and scans a barcode. The code looks up each product, then goes through the order one item at a time: move the arm over, grab, drop it in the bin. At the end it prints a receipt.",
-            "We kept all six pickup positions in one list at the top of the file. That saved us when we had to test on a different table and re-measure everything in a few minutes."
-          ],
+          "h": "The code",
+          "p": "You log in, scan a barcode and it looks up the products. Then it goes through the order one by one, so the arm moves to the spot, grabs the item and drops it in the bin, and you get a receipt at the end. We kept all six positions in one list at the top of the file. That saved us when we had to test on a different table, because we could re-measure everything in a few minutes.",
           "figs": [
             {
               "video": "assets/coursework/media/demo.mp4",
@@ -447,7 +393,7 @@
         },
         {
           "h": "The part I wrote",
-          "p": "I wrote the sign-up: it checks that your username isn't taken and your password is strong enough, then saves a scrambled version of the password (a bcrypt hash) so the real one is never stored anywhere. I planned it as a flowchart first. I also helped with complete_order(), which adds up the order and prints the receipt.",
+          "p": "I wrote sign_up(). It checks that the userid isn't taken and that the password follows all the rules, then saves it as a bcrypt hash so the actual password never gets stored. I also helped with complete_order(), which does the total and the receipt.",
           "figs": [
             {
               "src": "assets/coursework/drawings/sign_up_flowchart.png",
@@ -461,7 +407,7 @@
         },
         {
           "h": "What I'd change",
-          "p": "We assumed the robot's wrist could tilt up and down. It can't, it only rotates, so everything got picked up at an angle. Next time I'd bend the fingers to match, make the tips narrower and solid, size the cutouts to the round objects, and work out the positions from one point instead of measuring six by hand."
+          "p": "We thought the wrist could tilt up and down but it only rotates, so everything got picked up at an angle. Next time I'd bend the fingers to fix that, make the tips narrower and solid, and size the cutouts to the round objects. I'd also calibrate from one point instead of measuring six positions by hand."
         }
       ],
       "links": [
@@ -478,7 +424,7 @@
       "title": "RISC-V CPU in Verilog",
       "dates": "Dec 2026 – present",
       "status": "In progress",
-      "summary": "I'm building a computer processor from scratch, starting from basically an adder and working up to one that runs real C programs. It already runs small ones.",
+      "summary": "I'm building an RV32I processor in Verilog, starting from basically an adder and working up to a pipelined core that runs C. It can already run small programs.",
       "role": "Solo project.",
       "tags": [
         "Verilog",
@@ -520,6 +466,10 @@
             {
               "label": "Icarus Verilog",
               "url": "https://steveicarus.github.io/iverilog/"
+            },
+            {
+              "label": "diagrams.net",
+              "url": "https://app.diagrams.net/"
             }
           ]
         },
@@ -560,64 +510,54 @@
           "p": "I want to understand how a computer actually works down to the gates, and I want to end up working on silicon. A few engineers at AMD and Siemens EDA told me a RISC-V core with real verification is one of the best projects for that, so here we are."
         },
         {
-          "h": "What a CPU actually does",
-          "p": [
-            "Strip everything else away and a CPU does one thing, forever: grab an instruction, do it, grab the next one. Each instruction is tiny, like \"add these two numbers\" or \"put this in memory\". Every app you've ever used is just a huge pile of those.",
-            "RISC-V is a free, open list of what those instructions are. The basic set has 40, and I'm building hardware that can run them. I'm writing it in Verilog, which looks like code but describes actual circuits."
-          ]
+          "h": "What a CPU does",
+          "p": "A CPU pretty much does the same thing over and over. It gets an instruction, does it, then goes to the next one. The instructions are really simple, like add these two numbers or save this to memory, and RISC-V is just an open standard for what those instructions are. The base version (RV32I) has 40 of them, so that's what I'm building first."
         },
         {
-          "h": "The plan",
-          "p": "Trying to build a whole CPU at once would be a great way to get lost. So I split it into small parts, built and tested each one alone, and only then started wiring them together. If something breaks now, I know it's probably the wiring and not the parts."
-        },
-        {
-          "h": "The parts",
-          "p": "Each box in the drawing is a separate piece I built:",
+          "h": "How I'm building it",
+          "p": "I made each building block as its own module with its own testbench, and I only started connecting them once they all passed. That way if something breaks I know it's probably the wiring. These are the main parts:",
           "list": [
-            "The program counter remembers which instruction we're on.",
-            "The instruction memory holds the program.",
-            "The register file is 32 tiny storage slots, called x0 to x31, for the numbers being worked on right now.",
-            "The immediate generator pulls out numbers that are packed inside the instruction itself.",
-            "The ALU does the math.",
-            "The data memory holds everything that doesn't fit in the registers.",
-            "The control unit reads each instruction and tells all the other parts what to do."
+            "Program counter, which has the address of the instruction we're on",
+            "Instruction memory, which holds the program",
+            "Register file, which is 32 registers. You can write to x0 if you want, but reading it always gives you 0",
+            "Immediate generator, which pulls the number out of the instruction if there is one",
+            "ALU, which does the math",
+            "Data memory, for loads and stores",
+            "Control unit, which looks at the opcode and tells everything else what to do"
           ],
           "figs": [
             {
               "src": "assets/riscv/riscv_cpu.png",
-              "caption": "How it all fits together. Solid is built and tested. The control unit is dashed because it doesn't know every instruction yet."
+              "caption": "The whole thing so far. The control unit is dashed because it doesn't know every instruction yet."
             }
           ]
         },
         {
-          "h": "Following one instruction through",
-          "p": "Say the instruction is addi x5, x6, -5, which means \"take what's in x6, subtract 5, and put the answer in x5\". And say x6 is holding 20. Here's what happens, all in one tick of the clock:",
+          "h": "Running one instruction",
+          "p": "Take addi x5, x6, -5, and let's say x6 is 20.",
           "steps": [
-            "The program counter points at the instruction, and the instruction memory hands it over.",
-            "The control unit sees that it's an \"add a number\" instruction and sets the switches for it.",
-            "The register file looks up x6 and gets 20. At the same time, the immediate generator pulls out the -5.",
-            "The ALU adds them: 20 + (-5) = 15.",
-            "The 15 goes back into the register file and gets saved in x5.",
-            "The program counter moves ahead by 4, because each instruction is 4 bytes long, and it all starts over."
+            "The program counter has the address, so we use that to get the instruction out of instruction memory.",
+            "The control unit looks at the opcode and sees it's an add with an immediate.",
+            "The immediate generator pulls out the -5, and the register file reads x6, which is 20.",
+            "The ALU adds them and gets 15.",
+            "Then we use the register file again, but this time we're writing, so the 15 gets saved into x5 on the clock edge.",
+            "The program counter goes up by 4 and we do it all again with the next instruction."
           ]
         },
         {
-          "h": "How I know it works",
-          "p": [
-            "I wrote tests that feed each building block its inputs, check the answers by themselves, and either print PASSED or tell me what went wrong. The CPU as a whole has one too: it runs a 36-instruction program and checks what ended up in the registers and memory.",
-            "That's 84 checks in total, and one command runs all of them. So every time I add something new, I find out right away if I broke something old."
-          ]
+          "h": "Testing it",
+          "p": "All the testbenches check their own answers and either print PASSED or show me what failed, so I don't have to go through waveforms every time. The one for the CPU runs a 36-instruction program and checks the registers and memory at the end. There's 84 checks right now and make test runs all of them."
         },
         {
-          "h": "What was hard",
+          "h": "Problems I ran into",
           "p": [
-            "Finding the right slot in memory took me three tries. Addresses count bytes, but each slot holds 4 of them. First I read the wrong slot. Then I cut the address too short before dividing by 4, so address 256 wrapped around and gave me the very first instruction again. Now there's a test at that exact address so it can't come back.",
-            "The other one was storing to memory. I'd save a number, read it back, and get xxxxxxxx, which is how the simulator says \"nobody ever wrote anything here\". The CPU was working out exactly where to put the number and then never actually storing it, because I'd forgotten to turn on one signal."
+            "Getting the instruction memory address right took me three tries. The address counts bytes but every slot is 4 bytes, so you have to divide by 4. The first time I didn't divide at all. Then I did, but I only kept 8 bits of the address before dividing, so address 256 went back to the first instruction. Now it uses bits 9 to 2 and there's a test for it.",
+            "Stores were the other one. I'd store a number, load it back and just get xxxxxxxx. The address was right and everything else was right, but I forgot to set mem_write for sw so it never actually got written."
           ]
         },
         {
           "h": "Where it's at",
-          "p": "It runs 27 of the 40 basic instructions: all the add, subtract, shift, compare and logic ones, and every kind of load and store. Next is branches, which let a program skip ahead or jump back. That's what makes loops and ifs possible, and it's one of the last big pieces I need before it can run real C code."
+          "p": "27 of the 40 instructions work, so all the arithmetic, shifts and compares, plus every load and store. I'm doing branches next and then jumps, and after that it should be able to run an actual C program."
         }
       ],
       "links": [
@@ -634,8 +574,8 @@
       "title": "ESP32 test rig in QEMU",
       "dates": "Nov 2026",
       "status": "Done",
-      "summary": "A way to test ESP32 code automatically, without plugging in an ESP32.",
-      "role": "Solo project. I built it to prove the idea before using it on the solar car's driver interface board.",
+      "summary": "Runs ESP32 firmware in an emulator on my laptop, so you can test it without plugging anything in.",
+      "role": "Solo. I built it as a proof of concept for testing the solar car's DIB.",
       "tags": [
         "ESP-IDF",
         "FreeRTOS",
@@ -644,33 +584,29 @@
       ],
       "sections": [
         {
-          "h": "The problem",
-          "p": "For the solar car's driver interface board, we had no way to test the code without the real hardware in front of us. And even with a board, testing by hand means plugging it in, trying things and watching what happens, every single time you change something. I wanted a computer to do that for me."
+          "h": "Why",
+          "p": "On the solar car we couldn't test the DIB firmware without the actual hardware. I wanted something where you just run it and it tells you if the code still works."
         },
         {
-          "h": "The idea",
-          "p": "QEMU is an emulator, a program that pretends to be a chip. Espressif, the company that makes the ESP32, has a version that pretends to be theirs. So the firmware thinks it's running on a real chip, when really it's running on my laptop. This is called software-in-the-loop testing, or SIL.",
+          "h": "How it works",
+          "p": [
+            "QEMU is an emulator, so it pretends to be an ESP32 and the firmware runs on it like it would on a real one. The firmware I made for this is really small, it's one FreeRTOS task reading commands over UART. You send it IN 1 and it sends back OUT 0, you send IN 0 and you get OUT 1, and anything else gives you an error.",
+            "Then a Python script (pytest-embedded) starts it up, sends it stuff over the emulated serial port and checks what comes back."
+          ],
           "figs": [
             {
-              "src": "assets/sil/how_it_works.svg",
-              "caption": "The test talks to the firmware the same way a person would over USB"
+              "src": "assets/sil/how_it_works.png",
+              "caption": "One test"
             }
           ]
         },
         {
-          "h": "How I built it",
-          "p": [
-            "I kept the firmware tiny on purpose, because the point was the testing. You send it \"IN 1\" and it answers \"OUT 0\". You send \"IN 0\" and it answers \"OUT 1\". Anything else gets an error message.",
-            "Then I wrote three tests in Python that start the emulator, wait for the firmware to boot, send it a message and check the reply: one for each valid input, and one that sends it garbage."
-          ]
+          "h": "Does it catch anything?",
+          "p": "There's three tests and they all pass. I also broke the firmware on purpose to make sure they'd fail, and they did."
         },
         {
-          "h": "Making sure the tests actually test something",
-          "p": "All three pass. But a test that can't fail is useless, so I also broke the firmware on purpose. The tests failed, like they should."
-        },
-        {
-          "h": "Where it ended up",
-          "p": "This turned into the starting point for testing the solar car's driver interface board, which now has 24 tests running the same way."
+          "h": "Where I used it",
+          "p": "This is what I started from for testing the DIB, which has 24 tests running in QEMU now."
         }
       ],
       "links": [
@@ -683,7 +619,7 @@
           "url": "#p-dib-port"
         }
       ],
-      "thumb": "assets/sil/how_it_works.svg"
+      "thumb": "assets/sil/how_it_works.png"
     },
     {
       "id": "baremetal-i2c",
@@ -691,7 +627,7 @@
       "title": "BareMetalI2C",
       "dates": "Jul 2026",
       "status": "Done",
-      "summary": "I wanted to know what Arduino's Wire library was hiding, so I wrote my own version straight on the chip's registers.",
+      "summary": "An I2C driver for the ATmega32U4 written straight on the registers, because I wanted to know what Arduino's Wire library was hiding.",
       "role": "Solo project.",
       "tags": [
         "C++",
@@ -702,29 +638,28 @@
       "sections": [
         {
           "h": "Why",
-          "p": "I2C is how a microcontroller talks to small chips like sensors and screens using just two wires. On an Arduino, a library called Wire does it all for you in a couple of lines. That's handy, but it also hides everything that's going on underneath. So I decided to write it myself, from the datasheet."
+          "p": "I2C is how a microcontroller talks to sensors and screens over two wires. On Arduino you just use the Wire library and it works, but you don't really see what's going on. I wanted to understand it, so I wrote my own from the datasheet."
         },
         {
-          "h": "How a conversation on the wire works",
-          "p": "It's a lot like calling on someone in a group chat. You get everyone's attention, say whose name you're calling, wait for them to answer, and then talk one byte at a time.",
+          "h": "How it works",
+          "p": "To read something from a sensor you send a START, then the sensor's address, then the register you want. Then you send another START without letting go of the bus, send the address again but for reading this time, and the data comes back. The sensor sends an ACK after every byte it gets, so you know it's actually there.",
           "figs": [
             {
-              "src": "assets/i2c/transaction.svg",
-              "caption": "What it takes to read one value from a sensor"
+              "src": "assets/i2c/transaction.png",
+              "caption": "Reading a register over I2C"
             }
           ]
         },
         {
-          "h": "What I built",
-          "p": "Four functions cover everything: I2CInit sets it up, I2CWrite sends, I2CRead receives, and I2CWriteRead does both without letting go of the wires in between. That last one matters, because most sensors want you to say which value you're after and then read it right away."
+          "h": "What I made",
+          "p": [
+            "There's four functions, I2CInit, I2CWrite, I2CRead and I2CWriteRead. The last one does everything in the flowchart.",
+            "If a wire comes loose, the chip never says it's done, and a basic version of this would just be stuck waiting forever. So I added timeouts, and every function gives you a status back so you know what went wrong. It also checks the address before it sends anything."
+          ]
         },
         {
-          "h": "What happens when things go wrong",
-          "p": "The easy version of this code waits for the chip to say \"done\". The problem is that if a wire comes loose, that never happens and your program freezes forever. So mine gives up after a while and tells you what went wrong. It also checks the status after every step, and won't accept an address that can't exist."
-        },
-        {
-          "h": "Proving it works",
-          "p": "The first sensors I bought were flaky, which is a terrible way to test a driver, because you never know whose fault it is. So I tested the sending side on a little OLED screen instead. The real test came later: my gesture glove reads its motion sensor through this driver, and I've played whole games of chess with it."
+          "h": "Testing it",
+          "p": "My first MPU6050s were flaky, so I tested the write side on an SSD1306 OLED instead. After that I used the driver in my gesture glove to read real gyro data, and it's been working there."
         }
       ],
       "links": [
@@ -737,7 +672,7 @@
           "url": "#p-gesture-glove"
         }
       ],
-      "thumb": "assets/i2c/transaction.svg"
+      "thumb": "assets/i2c/transaction.png"
     },
     {
       "id": "gesture-glove",
@@ -745,7 +680,7 @@
       "title": "Gesture glove mouse",
       "dates": "Aug 2026",
       "status": "Done",
-      "summary": "A glove that works as a computer mouse. Tilt your hand to move the cursor, press a button to click.",
+      "summary": "A glove that works as a USB mouse. You tilt your hand to move the cursor and there's three buttons to click.",
       "role": "Solo project.",
       "tags": [
         "USB HID",
@@ -755,38 +690,49 @@
       ],
       "sections": [
         {
-          "h": "Why a glove?",
-          "p": "I'd just written my own I2C driver (the code that lets a microcontroller talk to a sensor) and I wanted to see if it held up in something real. I also wanted that something to be fun. A mouse you wear on your hand seemed like a good way to find out."
+          "h": "Why",
+          "p": "I'd just finished my own I2C driver and wanted to try it on something real, and this seemed like a fun way to do it."
         },
         {
           "h": "How it works",
-          "p": "There's a motion sensor on the glove (an MPU6050) that measures how fast my hand is turning. An Arduino Leonardo reads it through my driver, turns that into cursor movement, and shows up on the computer as a normal USB mouse. Three buttons do left, right and middle click."
+          "p": "There's an MPU6050 on the glove that measures how fast your hand is turning. An Arduino Leonardo reads it with my driver, turns that into mouse movement and shows up on the computer as a normal USB mouse. The buttons are left, right and middle click."
         },
         {
-          "h": "Making it feel good",
-          "p": "Getting the cursor to move was the easy part. Getting it to move the way I wanted took most of the work. I kept adding one fix at a time and trying it again:",
-          "list": [
-            "The cursor drifted even when my hand was still, because the sensor never reads exactly zero. So I measured that offset and subtracted it.",
-            "It was jittery, so I smoothed the readings with a low-pass filter.",
-            "Hands always shake a little, so I made it ignore anything below a small threshold.",
-            "The sensor sits a bit crooked on the glove, so the cursor came out at a slight angle. A small rotation fixed that.",
-            "One speed never felt right. Now slow movements are precise and fast ones still get across the screen.",
-            "Buttons can register twice from one press, so each click waits 50 ms before it counts another."
-          ],
+          "h": "The first version",
+          "p": "This is a really early video of the prototype, so it's not how the final one moves. It works and you can see the cursor following my hand, it just isn't that smooth yet. It's the only video I have though.",
           "figs": [
             {
-              "src": "assets/glove/pipeline.svg",
-              "caption": "What happens to every reading, many times a second"
+              "video": "assets/glove/media/early_prototype.mp4",
+              "poster": "assets/glove/media/early_prototype.jpg",
+              "caption": "Early prototype, before most of the filtering"
             }
           ]
         },
         {
-          "h": "The real test",
-          "p": "Once it was smooth, I put it on and played games of chess with it for a while. That was a lot of fun, and it told me what I wanted to know: my driver holds up in a real project."
+          "h": "Making it smoother",
+          "p": "After that I kept messing with it until it felt right.",
+          "list": [
+            "Subtracted the sensor's bias, since it never reads exactly 0 and the cursor would drift",
+            "Added a low-pass filter for the jitter",
+            "Added a deadzone so small hand shakes don't move the cursor",
+            "Added a rotation fix, because the sensor isn't perfectly straight on the glove",
+            "Made the sensitivity depend on speed, so slow movements are precise but you can still get across the screen",
+            "Put a 50 ms debounce on the buttons so one press doesn't count twice"
+          ],
+          "figs": [
+            {
+              "src": "assets/glove/pipeline.png",
+              "caption": "What every reading goes through"
+            }
+          ]
+        },
+        {
+          "h": "Using it",
+          "p": "It moves a lot better now. I ended up playing chess with it for a while, which was really fun, and it also showed me that my I2C driver works in an actual project."
         },
         {
           "h": "What I'd change",
-          "p": "The tuning numbers are typed into the code, so if the sensor moves on the glove I have to redo them by hand. I'd like it to calibrate itself, and to use the sensor's accelerometer too, so it drifts even less."
+          "p": "The calibration numbers are hardcoded, so if the sensor moves on the glove I have to redo them. I'd want it to calibrate itself, and I could use the accelerometer too so it drifts less."
         }
       ],
       "links": [
@@ -795,7 +741,7 @@
           "url": "https://github.com/Yamin-Osman/Gesture-Glove"
         }
       ],
-      "thumb": "assets/glove/pipeline.svg"
+      "thumb": "assets/glove/media/early_prototype.jpg"
     }
   ],
   "skillLevels": [
@@ -900,7 +846,7 @@
         {
           "name": "RISC-V (RV32I)",
           "level": 2,
-          "note": "Can decode RV32I instructions by hand. The CPU I'm building runs 27 of the 40 base ones.",
+          "note": "I can decode RV32I by hand, and the CPU I'm building runs 27 of the 40 base instructions.",
           "projects": [
             "riscv-cpu"
           ]
@@ -1015,12 +961,12 @@
     {
       "date": "2026-12-24",
       "project": "site",
-      "text": "Gave this site a makeover. Every project now walks you through how I built it, start to finish."
+      "text": "Site makeover."
     },
     {
       "date": "2026-12-23",
       "project": "riscv-cpu",
-      "text": "My CPU can use memory now! Loads and stores work for whole words, halves and single bytes, so that's 27 of the 40 instructions done. Branches are next."
+      "text": "Loads and stores work, so my CPU can finally use memory. That's 27 of the 40 instructions, doing branches next."
     },
     {
       "date": "2026-12-23",
@@ -1030,7 +976,7 @@
     {
       "date": "2026-12-22",
       "project": "riscv-cpu",
-      "text": "Finished all the building blocks for the CPU: register file, immediate generator, program counter and both memories. 45 checks passing with one make test. Next I get to wire them together."
+      "text": "Finished all the building blocks for the CPU, so the register file, immediate generator, program counter and both memories. 45 checks passing. Now I get to wire them together."
     },
     {
       "date": "2026-12-22",
@@ -1045,7 +991,7 @@
     {
       "date": "2026-12-11",
       "project": "dib-port",
-      "text": "24 SIL tests passing in QEMU for the gear, lighting and CAN logic. Every bug from tonight is now a test, so none of them can sneak back in."
+      "text": "24 SIL tests passing in QEMU for the gear, lighting and CAN logic. Every bug I hit tonight is a test now."
     },
     {
       "date": "2026-12-11",
@@ -1060,7 +1006,7 @@
     {
       "date": "2026-12-11",
       "project": "dib-port",
-      "text": "Wrote the I2C driver for the board's GPIO expander, the chip that reads the turn signal and gear switches and drives the horn. It builds; real testing waits for the boards in January."
+      "text": "Wrote the I2C driver for the board's GPIO expander, which reads the turn signal and gear switches and drives the horn. It builds, but I can't really test it until the boards get here in January."
     },
     {
       "date": "2026-12-09",

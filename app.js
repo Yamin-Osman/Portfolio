@@ -44,7 +44,7 @@ function renderProjects() {
     <span class="cat"><span>${esc(catName[p.category].toLowerCase())}</span>${p.status === 'In progress' ? '<span class="live">in progress</span>' : ''}</span></a>`).join('');
 }
 function renderTeaser() {
-  $('#go-projects').innerHTML = `<div><h2>stuff I've built:</h2><p>${D.projects.length} projects, from solar car firmware to a CPU I'm building from scratch. Each one walks you through how I made it.</p><span class="more">see all the projects →</span></div>
+  $('#go-projects').innerHTML = `<div><h2>stuff I've built:</h2><p>${D.projects.length} projects so far. Click here to see how I made each one and what went wrong along the way.</p><span class="more">see all the projects →</span></div>
     <div class="peek">${(D.featured || []).map(id => byId[id]).filter(p => p?.thumb).map(p => `<img src="${esc(p.thumb)}" alt="${esc(p.title)}">`).join('')}</div>`;
 }
 function renderNotes() {
