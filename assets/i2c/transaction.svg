@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 450" width="860" height="450" font-family="Helvetica, Arial, Liberation Sans, sans-serif" fill="#1A1A1A"><rect width="860" height="450" fill="#fff"/><path d="M180,127 L202,127" fill="none" stroke="#0B5394" stroke-width="2"/>
+<path d="M191,133 L202,127 L191,121" fill="none" stroke="#0B5394" stroke-width="2"/>
+<path d="M372,127 L394,127" fill="none" stroke="#0B5394" stroke-width="2"/>
+<path d="M383,133 L394,127 L383,121" fill="none" stroke="#0B5394" stroke-width="2"/>
+<path d="M554,127 L576,127" fill="none" stroke="#0B5394" stroke-width="2"/>
+<path d="M565,133 L576,127 L565,121" fill="none" stroke="#0B5394" stroke-width="2"/>
+<path d="M210,307 L232,307" fill="none" stroke="#0B5394" stroke-width="2"/>
+<path d="M221,313 L232,307 L221,301" fill="none" stroke="#0B5394" stroke-width="2"/>
+<path d="M372,307 L394,307" fill="none" stroke="#0B5394" stroke-width="2"/>
+<path d="M383,313 L394,307 L383,301" fill="none" stroke="#0B5394" stroke-width="2"/>
+<path d="M534,307 L556,307" fill="none" stroke="#0B5394" stroke-width="2"/>
+<path d="M545,313 L556,307 L545,301" fill="none" stroke="#0B5394" stroke-width="2"/>
+<path d="M661,164 L661,217 L125,217 L125,270" fill="none" stroke="#0B5394" stroke-width="2"/>
+<path d="M131,259 L125,270 L119,259" fill="none" stroke="#0B5394" stroke-width="2"/>
+<text x="430" y="46" font-size="19" text-anchor="middle" fill="#1A1A1A" font-weight="bold">Reading one value from a sensor</text>
+<rect x="40" y="90" width="140" height="74" fill="#fff" stroke="#0B5394" stroke-width="2"/>
+<text x="110.0" y="123.0" font-size="16" font-weight="bold" text-anchor="middle">START</text>
+<text x="110.0" y="144.0" font-size="13" text-anchor="middle">hey, listen up</text>
+<rect x="202" y="90" width="170" height="74" fill="#fff" stroke="#0B5394" stroke-width="2"/>
+<text x="287.0" y="123.0" font-size="16" font-weight="bold" text-anchor="middle">Address + write</text>
+<text x="287.0" y="144.0" font-size="13" text-anchor="middle">sensor 0x68?</text>
+<rect x="394" y="90" width="160" height="74" fill="#fff" stroke="#0B5394" stroke-width="2"/>
+<text x="474.0" y="123.0" font-size="16" font-weight="bold" text-anchor="middle">Register</text>
+<text x="474.0" y="144.0" font-size="13" text-anchor="middle">I want this one</text>
+<rect x="576" y="90" width="170" height="74" fill="#fff" stroke="#0B5394" stroke-width="2"/>
+<text x="661.0" y="123.0" font-size="16" font-weight="bold" text-anchor="middle">START again</text>
+<text x="661.0" y="144.0" font-size="13" text-anchor="middle">don&#x27;t let go yet</text>
+<rect x="40" y="270" width="170" height="74" fill="#fff" stroke="#0B5394" stroke-width="2"/>
+<text x="125.0" y="303.0" font-size="16" font-weight="bold" text-anchor="middle">Address + read</text>
+<text x="125.0" y="324.0" font-size="13" text-anchor="middle">now you talk</text>
+<rect x="232" y="270" width="140" height="74" fill="#fff" stroke="#0B5394" stroke-width="2"/>
+<text x="302.0" y="303.0" font-size="16" font-weight="bold" text-anchor="middle">Data</text>
+<text x="302.0" y="324.0" font-size="13" text-anchor="middle">here you go</text>
+<rect x="394" y="270" width="140" height="74" fill="#fff" stroke="#0B5394" stroke-width="2"/>
+<text x="464.0" y="303.0" font-size="16" font-weight="bold" text-anchor="middle">NACK</text>
+<text x="464.0" y="324.0" font-size="13" text-anchor="middle">that&#x27;s enough</text>
+<rect x="556" y="270" width="130" height="74" fill="#fff" stroke="#0B5394" stroke-width="2"/>
+<text x="621.0" y="303.0" font-size="16" font-weight="bold" text-anchor="middle">STOP</text>
+<text x="621.0" y="324.0" font-size="13" text-anchor="middle">bus is free</text>
+<text x="430" y="398" font-size="15" text-anchor="middle" fill="#1A1A1A">After every byte I send, the sensor replies with an ACK, which means “got it”.</text>
+<text x="430" y="420" font-size="15" text-anchor="middle" fill="#1A1A1A">No answer? The driver gives up and returns an error.</text></svg>

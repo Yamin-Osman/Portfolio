@@ -19,14 +19,14 @@ function init() {
   D.projects.forEach(p => byId[p.id] = p);
   D.categories.forEach(c => catName[c.id] = c.label);
   const P = D.person;
-  $('#hello').textContent = `Hey, I'm ${P.name.split(' ')[0]}.`;
+  $('#hello').textContent = `Hey there! I'm ${P.name.split(' ')[0]}.`;
   stars();
   $('#about').innerHTML = P.about.map(t => `<p>${esc(t)}</p>`).join('')
     + `<p class="status"><i></i>${esc(P.status)}</p>`
     + `<p>What I'm working on right now:</p><ul class="now">${D.now.map(n => `<li><a href="#p-${esc(n.project)}">${esc(byId[n.project]?.title || n.project)}</a>. ${esc(n.text)}</li>`).join('')}</ul>`
     + `<p>Best way to reach me is email (${link('Email')}). I'm also on ${link('GitHub')} and ${link('LinkedIn')}.</p>`;
   $('#foot').innerHTML = `<p>last updated ${esc(fmtDate(D.updated).toLowerCase())}. thanks for stopping by.</p><p>${link('Email')} / ${link('GitHub')} / ${link('LinkedIn')}</p>`;
-  renderFilters(); renderProjects(); renderNotes(); initGraph();
+  renderFilters(); renderProjects(); renderNotes(); renderTeaser(); initGraph();
   window.addEventListener('hashchange', route); route();
 }
 
@@ -38,17 +38,23 @@ function renderFilters() {
 function renderProjects() {
   const list = D.projects.filter(p => filter === 'all' || p.category === filter);
   $('#plist').innerHTML = list.map(p => `<a class="pj" href="#p-${esc(p.id)}">
+    ${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy">` : ''}
     <span class="pt">${esc(p.title)}</span><span class="when">${esc(p.dates)}</span>
     <p>${esc(p.summary)}</p>
-    <span class="cat"><span>${esc(catName[p.category].toLowerCase())}</span>${p.status === 'In progress' ? '<span class="live">in progress</span>' : ''}${p.tags.slice(0, 4).map(t => `<span>${esc(t)}</span>`).join('')}</span>
-    ${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy">` : ''}</a>`).join('');
+    <span class="cat"><span>${esc(catName[p.category].toLowerCase())}</span>${p.status === 'In progress' ? '<span class="live">in progress</span>' : ''}</span></a>`).join('');
+}
+function renderTeaser() {
+  $('#go-projects').innerHTML = `<div><h2>stuff I've built:</h2><p>${D.projects.length} projects, from solar car firmware to a CPU I'm building from scratch. Each one walks you through how I made it.</p><span class="more">see all the projects →</span></div>
+    <div class="peek">${(D.featured || []).map(id => byId[id]).filter(p => p?.thumb).map(p => `<img src="${esc(p.thumb)}" alt="${esc(p.title)}">`).join('')}</div>`;
 }
 function renderNotes() {
-  $('#notes').innerHTML = D.log.map(l => {
+  const items = D.log.map(l => {
     const p = byId[l.project];
     const what = p ? `<a href="#p-${esc(p.id)}">${esc(p.title)}</a>` : (l.project === 'site' ? 'this site' : esc(l.project));
     return `<li><time datetime="${esc(l.date)}">${esc(fmtDate(l.date).toLowerCase())}</time>${esc(l.text)}<br><span class="what">${what}</span></li>`;
-  }).join('');
+  });
+  $('#notes').innerHTML = items.join('');
+  $('#latest').innerHTML = items.slice(0, 3).join('');
 }
 
 /* ---------- starfield ---------- */
@@ -71,7 +77,7 @@ function stars() {
 
 /* ---------- skill graph ---------- */
 const allSkills = () => D.skills.flatMap(g => g.items.map(i => ({ ...i, group: g.group })));
-const R1 = 120, R2 = 290;
+const R1 = 62, R2 = 150;
 let view = { x: 0, y: 0, k: 1 };
 function showSkill(s) {
   selected = s.name;
@@ -94,27 +100,27 @@ function initGraph() {
     E += `<path class="e" stroke="${c}" data-g="${esc(g.group)}" data-k="g" d="M0,0 L${gx},${gy}"/>`;
     g.items.forEach((it, i) => {
       const ang = a + step * (i + 1), x = R2 * Math.cos(ang), y = R2 * Math.sin(ang);
-      const qx = (R1 + 70) * Math.cos(ang), qy = (R1 + 70) * Math.sin(ang);
+      const qx = (R1 + 36) * Math.cos(ang), qy = (R1 + 36) * Math.sin(ang);
       E += `<path class="e" stroke="${c}" data-s="${esc(it.name)}" data-g="${esc(g.group)}" d="M${gx},${gy} Q${qx},${qy} ${x},${y}"/>`;
-      const r = 3 + it.level * 2.2, deg = ang * 180 / Math.PI, left = Math.cos(ang) < 0;
+      const r = 2.5 + it.level * 1.5, deg = ang * 180 / Math.PI, left = Math.cos(ang) < 0;
       N += `<g class="n" tabindex="0" role="button" aria-label="${esc(it.name)}, ${esc(D.skillLevels[it.level - 1])}" data-s="${esc(it.name)}" transform="translate(${x},${y})">
         <circle class="ring" r="${r + 5}" stroke="${c}"/><circle class="star" r="${r}" fill="${c}" style="color:${c}"/>
         <text transform="rotate(${left ? deg + 180 : deg})" x="${left ? -(r + 8) : r + 8}" y="4" text-anchor="${left ? 'end' : 'start'}">${esc(it.name)}</text></g>`;
     });
-    const lx = (R1 + 2) * Math.cos(mid), ly = (R1 + 2) * Math.sin(mid), anc = Math.abs(Math.cos(mid)) < .3 ? 'middle' : Math.cos(mid) > 0 ? 'start' : 'end';
-    G += `<g class="g" style="color:${c}"><circle cx="${gx}" cy="${gy}" r="9" fill="${c}"/><text x="${lx + (anc === 'start' ? 14 : anc === 'end' ? -14 : 0)}" y="${ly + (anc === 'middle' ? (Math.sin(mid) > 0 ? 26 : -16) : 4)}" text-anchor="${anc}">${esc(g.group.toLowerCase())}</text></g>`;
+    G += `<g class="g" style="color:${c}"><circle cx="${gx}" cy="${gy}" r="6" fill="${c}"/></g>`;
     a += span;
   });
-  svg.innerHTML = `<g id="vp">${E}${G}${N}<g class="me"><circle r="30"/><text text-anchor="middle" y="4">${esc(D.person.name.split(' ')[0].toLowerCase())}</text></g></g>`;
+  svg.innerHTML = `<g id="vp">${E}${G}${N}<g class="me"><circle r="24"/><text text-anchor="middle" y="4">${esc(D.person.name.split(' ')[0].toLowerCase())}</text></g></g>`;
   const vp = $('#vp');
   const apply = () => vp.setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.k})`);
-  const fit = () => { const W = fig.clientWidth, H = fig.clientHeight; view.k = Math.min(W, H - 40) / (2 * (R2 + (W < 600 ? 120 : 105))); view.x = W / 2; view.y = (H - 30) / 2; apply(); };
+  const fit = () => { const W = fig.clientWidth, H = fig.clientHeight; if (!W) return; view.k = Math.min(W, H) / (2 * (R2 + 138)); view.x = W / 2; view.y = H / 2; apply(); };
   fit(); const graphRO = new ResizeObserver(fit); graphRO.observe(fig);
-  $('#legend').innerHTML = D.skillLevels.map((l, i) => { const d = (3 + (i + 1) * 2.2) * 2 * .8; return `<span><b style="width:${d}px;height:${d}px"></b>${esc(l.toLowerCase())}</span>`; }).join('');
+  $('#families').innerHTML = groups.map(g => `<span><b style="background:${colorOf(g.group)}"></b>${esc(g.group.toLowerCase())}</span>`).join('');
+  $('#legend').innerHTML = D.skillLevels.map((l, i) => { const d = (2.5 + (i + 1) * 1.5) * 2; return `<span><b style="width:${d}px;height:${d}px"></b>${esc(l.toLowerCase())}</span>`; }).join('');
   $('#reset').onclick = fit;
   // pan, zoom, pinch
   const pts = new Map(); let moved = 0, last = null, pinch = null;
-  fig.addEventListener('pointerdown', e => { if (e.target.closest('.hud')) return; fig.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; last = { x: e.clientX, y: e.clientY }; if (pts.size === 2) { const [p, q] = [...pts.values()]; pinch = { d: Math.hypot(p.x - q.x, p.y - q.y), k: view.k }; } fig.classList.add('drag'); });
+  fig.addEventListener('pointerdown', e => { if (e.target.closest('.zoom-btns')) return; fig.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; last = { x: e.clientX, y: e.clientY }; if (pts.size === 2) { const [p, q] = [...pts.values()]; pinch = { d: Math.hypot(p.x - q.x, p.y - q.y), k: view.k }; } fig.classList.add('drag'); });
   fig.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -143,21 +149,23 @@ function route() {
   const h = location.hash.slice(1);
   if (viewerCleanup) { viewerCleanup(); viewerCleanup = null; }
   if (h.startsWith('p-') && byId[h.slice(2)]) { openDetail(byId[h.slice(2)]); return; }
-  $('#detail').hidden = true; $('#home').hidden = false;
-  if (h) document.getElementById(h)?.scrollIntoView();
+  const page = h === 'projects' ? '#all-projects' : (h === 'log' || h === 'notebook') ? '#all-log' : '#home';
+  ['#detail', '#home', '#all-projects', '#all-log'].forEach(s => { $(s).hidden = s !== page; });
+  if (page === '#home' && h) document.getElementById(h === 'graph' ? 'skills' : h)?.scrollIntoView(); else window.scrollTo(0, 0);
 }
 function openDetail(p) {
-  $('#home').hidden = true;
+  ['#home', '#all-projects', '#all-log'].forEach(s => { $(s).hidden = true; });
   const d = $('#detail'); d.hidden = false;
-  const sec = s => `<h2>${esc(s.h)}</h2>${s.p ? `<p>${esc(s.p)}</p>` : ''}${s.list ? `<ul>${s.list.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}${s.code ? `<details><summary>${esc(s.code.label)}</summary><pre><code>${esc(s.code.text)}</code></pre></details>` : ''}`;
+  const fig = g => `<figure>${g.video ? `<video src="${esc(g.video)}" poster="${esc(g.poster || '')}" controls muted playsinline preload="none"></video>` : `<img src="${esc(g.src)}" alt="${esc(g.caption)}" loading="lazy">`}<figcaption>${esc(g.caption)}${g.pdf ? `. <a href="${esc(g.pdf)}" rel="noopener">Open the PDF</a>` : ''}</figcaption></figure>`;
+  const sec = s => `<h2>${esc(s.h)}</h2>${[].concat(s.p || []).map(t => `<p>${esc(t)}</p>`).join('')}${s.list ? `<ul>${s.list.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}${s.steps ? `<ol>${s.steps.map(i => `<li>${esc(i)}</li>`).join('')}</ol>` : ''}${(s.figs || []).map(fig).join('')}${s.code ? `<details><summary>${esc(s.code.label)}</summary><pre><code>${esc(s.code.text)}</code></pre></details>` : ''}`;
   const meta = [catName[p.category], p.course, p.dates, p.status].filter(Boolean).map(x => esc(String(x).toLowerCase())).join(' · ');
   d.innerHTML = `<a class="back" href="#projects">← all projects</a>
     <h1>${esc(p.title)}</h1><p class="meta">${meta}</p>
     <p class="lead">${esc(p.summary)}</p>
     <div class="mine"><b>My part</b>${esc(p.role)}</div>
     ${p.sections.map(sec).join('')}
-    ${p.roadmap ? `<h2>Roadmap</h2><ul class="road">${p.roadmap.map(r => `<li class="${r.done ? 'done' : ''}">${esc(r.stage)}${r.used?.length ? `<span class="srcs">used: ${r.used.map(u => u.url ? `<a href="${esc(u.url)}" rel="noopener">${esc(u.label)}</a>` : esc(u.label)).join(', ')}</span>` : ''}</li>`).join('')}</ul>` : ''}
-    ${p.gallery ? p.gallery.map(g => `<figure>${g.video ? `<video src="${esc(g.video)}" poster="${esc(g.poster || '')}" controls muted playsinline preload="none"></video>` : `<img src="${esc(g.src)}" alt="${esc(g.caption)}" loading="lazy">`}<figcaption>${esc(g.caption)}${g.pdf ? `. <a href="${esc(g.pdf)}" rel="noopener">Open the PDF</a>` : ''}</figcaption></figure>`).join('') : ''}
+    ${p.roadmap ? `<h2>The whole roadmap</h2><ul class="road">${p.roadmap.map(r => `<li class="${r.done ? 'done' : ''}">${esc(r.stage)}${r.used?.length ? `<span class="srcs">used: ${r.used.map(u => u.url ? `<a href="${esc(u.url)}" rel="noopener">${esc(u.label)}</a>` : esc(u.label)).join(', ')}</span>` : ''}</li>`).join('')}</ul>` : ''}
+    ${(p.gallery || []).map(fig).join('')}
     ${p.viewer ? `<h2>The parts in 3D</h2><p>These are the actual files we printed. Drag to spin them around, scroll to zoom.</p>
       <div class="viewer"><div class="stage" id="stage"><div class="msg" id="vmsg">Loading the 3D viewer…</div></div>
       <div class="parts" id="parts">${p.viewer.parts.map((pt, i) => `<button class="chip" data-i="${i}" aria-selected="${i === 0}">${esc(pt.name)}</button>`).join('')}</div></div>` : ''}
