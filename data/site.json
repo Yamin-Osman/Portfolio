@@ -798,7 +798,7 @@
     {
       "date": "2026-12-23",
       "project": "riscv-cpu",
-      "text": "My CPU ran its first program! Four instructions, all adds, and every register came out right. It took 20 + 22 and got 42."
+      "text": "Finally got my CPU to run its first program!! It's only four instructions and they're all adds, but it did 20 + 22 and got 42, so I'm calling that a win."
     },
     {
       "date": "2026-12-22",
