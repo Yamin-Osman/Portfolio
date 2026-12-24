@@ -465,7 +465,7 @@
         },
         {
           "h": "So far",
-          "p": "It runs programs now, just very small ones. The program counter, instruction memory, register file, immediate generator and ALU are wired together with the start of a control unit, and it ran four add and addi instructions and got every register right. Every part also has its own testbench, 49 checks in total, and one make test runs them all. Next up is the rest of the arithmetic, then loads and stores."
+          "p": "It runs programs now, just very small ones. The program counter, instruction memory, register file, immediate generator and ALU are wired together with the start of a control unit, and it ran four add and addi instructions and got every register right. The building blocks each have their own testbench and the CPU has one too, 49 checks in total, and one make test runs them all. Next up is the rest of the arithmetic, then loads and stores."
         },
         {
           "h": "What was hard",
