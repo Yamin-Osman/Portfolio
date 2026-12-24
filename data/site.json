@@ -999,14 +999,14 @@
       "text": "Demo day. The Q-Arm picked up and packed all six objects."
     },
     {
-      "date": "2026-12-05",
-      "project": "end-effector",
-      "text": "Finished the exploded assembly drawing."
-    },
-    {
       "date": "2026-12-06",
       "project": "bms-can",
       "text": "My BMS parser fix got reviewed and merged into the team's main branch."
+    },
+    {
+      "date": "2026-12-05",
+      "project": "end-effector",
+      "text": "Finished the exploded assembly drawing."
     },
     {
       "date": "2026-12-04",
