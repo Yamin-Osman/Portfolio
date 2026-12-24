@@ -95,8 +95,6 @@ a.go:hover{border-color:rgba(111,160,255,.6);background:var(--panel2)}
 .tag{display:inline-block;font-family:var(--mono);font-size:12px;padding:2px 8px;border-radius:4px;color:#060914;font-weight:700;margin-bottom:8px}
 .card h3{font-size:24px;margin-bottom:6px}
 .card p{margin:0 0 10px;font-size:16px}
-.lvl{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:13px;color:var(--muted);margin-bottom:10px}
-.bar{display:inline-flex;gap:3px}.bar i{width:22px;height:7px;border-radius:2px;background:var(--rule)}
 .used{font-family:var(--mono);font-size:13px;color:var(--muted)}
 .used a{color:var(--ink)}
 @media(max-width:600px){.zoom-btns{display:none}}

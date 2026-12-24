@@ -25,7 +25,7 @@ Almost every change is an edit to **`data/site.json`**. Commit and push, and Git
 | Add a project | Add an object to `projects`: `id`, `category` (`solar`, `coursework`, `ewb` or `personal`), `title`, `dates`, `status`, `summary`, `role`, `tags`, `sections` |
 | Tick off a RISC-V stage | Set `done: true` on that item in the project's `roadmap` |
 | List what I used for a stage | Add `used` to that `roadmap` item: a list of `label` and `url` |
-| Add a skill or change a level | `skills` (levels 1–4: Learning, Working, Comfortable, Strong) and list the project ids that used it |
+| Add a skill | `skills`: `name`, `note` and the list of project ids that used it |
 | Add drawings, photos or videos | Put the file in `assets/<project>/` and add it to a section's `figs` (`src` or `video` + `poster`, and `caption`). `thumb` is the picture on the project's card |
 | Edit the intro | `person.about` and `person.status` |
 | Add 3D parts | Convert `.stl` files with `tools/stl_to_mesh.py` into `assets/<project>/stl/` and list the `.mesh.json` files in the project's `viewer.parts` |

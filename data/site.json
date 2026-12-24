@@ -385,9 +385,9 @@
           "p": "You log in, scan a barcode and it looks up the products. Then it goes through the order one by one, so the arm moves to the spot, grabs the item and drops it in the bin, and you get a receipt at the end. We kept all six positions in one list at the top of the file. That saved us when we had to test on a different table, because we could re-measure everything in a few minutes.",
           "figs": [
             {
-              "video": "assets/coursework/media/demo.mp4",
-              "poster": "assets/coursework/media/demo_poster.jpg",
-              "caption": "Demo day: scanning an order, then the receipt our code printed (sped up 2x)"
+              "video": "assets/coursework/media/demo_order.mp4",
+              "poster": "assets/coursework/media/demo_order.jpg",
+              "caption": "Running a full order: sign up, scan the barcode, the arm packs all four things and then the receipt (sped up)"
             }
           ]
         },
@@ -744,19 +744,12 @@
       "thumb": "assets/glove/media/early_prototype.jpg"
     }
   ],
-  "skillLevels": [
-    "Just started",
-    "Getting there",
-    "Comfortable",
-    "Solid"
-  ],
   "skills": [
     {
       "group": "Firmware",
       "items": [
         {
           "name": "C / C++",
-          "level": 3,
           "note": "What I use for pretty much all my firmware.",
           "projects": [
             "bms-can",
@@ -767,7 +760,6 @@
         },
         {
           "name": "ESP-IDF",
-          "level": 3,
           "note": "SPI master, GPIO config, Kconfig, idf.py.",
           "projects": [
             "dib-port",
@@ -776,7 +768,6 @@
         },
         {
           "name": "FreeRTOS",
-          "level": 2,
           "note": "Tasks and non-blocking I/O, still learning the rest.",
           "projects": [
             "esp32-sil",
@@ -785,7 +776,6 @@
         },
         {
           "name": "CAN bus",
-          "level": 3,
           "note": "Decoding BMS frames and faking traffic to test them.",
           "projects": [
             "bms-can"
@@ -793,7 +783,6 @@
         },
         {
           "name": "SPI / I2C drivers",
-          "level": 3,
           "note": "Wrote I2C from scratch on registers, SPI for an ADC and a DAC.",
           "projects": [
             "baremetal-i2c",
@@ -807,7 +796,6 @@
       "items": [
         {
           "name": "QEMU SIL",
-          "level": 2,
           "note": "Running ESP32 firmware with no hardware plugged in.",
           "projects": [
             "esp32-sil",
@@ -816,7 +804,6 @@
         },
         {
           "name": "pytest-embedded",
-          "level": 2,
           "note": "Automated tests over an emulated serial port.",
           "projects": [
             "esp32-sil"
@@ -824,7 +811,6 @@
         },
         {
           "name": "Boundary testing",
-          "level": 3,
           "note": "Sending values right at the limits to see what breaks.",
           "projects": [
             "bms-can"
@@ -837,7 +823,6 @@
       "items": [
         {
           "name": "Verilog",
-          "level": 2,
           "note": "RTL modules and self-checking testbenches.",
           "projects": [
             "riscv-cpu"
@@ -845,7 +830,6 @@
         },
         {
           "name": "RISC-V (RV32I)",
-          "level": 2,
           "note": "I can decode RV32I by hand, and the CPU I'm building runs 27 of the 40 base instructions.",
           "projects": [
             "riscv-cpu"
@@ -853,7 +837,6 @@
         },
         {
           "name": "Testbenches",
-          "level": 2,
           "note": "Tasks that run test cases and count errors for me.",
           "projects": [
             "riscv-cpu"
@@ -866,7 +849,6 @@
       "items": [
         {
           "name": "Altium schematics",
-          "level": 2,
           "note": "Reading a board's MCU sheet to map its pinout.",
           "projects": [
             "dib-port"
@@ -874,7 +856,6 @@
         },
         {
           "name": "Circuit design",
-          "level": 2,
           "note": "High-side switching, fusing and wire sizing for 12 V lights.",
           "projects": [
             "lighting"
@@ -882,7 +863,6 @@
         },
         {
           "name": "Sensors and IMUs",
-          "level": 2,
           "note": "Calibrating and filtering an MPU6050.",
           "projects": [
             "gesture-glove"
@@ -890,7 +870,6 @@
         },
         {
           "name": "EasyEDA Pro",
-          "level": 2,
           "note": "Where I drew the lighting controller.",
           "projects": [
             "lighting"
@@ -898,7 +877,6 @@
         },
         {
           "name": "Time-of-flight sensors",
-          "level": 1,
           "note": "Planning a people counter with two VL53L0Xs.",
           "projects": [
             "ewb-occupancy"
@@ -911,7 +889,6 @@
       "items": [
         {
           "name": "Autodesk Inventor",
-          "level": 3,
           "note": "Parts, assemblies and drawings for 1P13.",
           "projects": [
             "end-effector"
@@ -919,7 +896,6 @@
         },
         {
           "name": "3D printing",
-          "level": 3,
           "note": "Designing around tolerances and screws (learned that one the hard way).",
           "projects": [
             "end-effector"
@@ -932,7 +908,6 @@
       "items": [
         {
           "name": "Python",
-          "level": 3,
           "note": "Robot control, file handling and test scripts.",
           "projects": [
             "end-effector",
@@ -941,7 +916,6 @@
         },
         {
           "name": "Git and Make",
-          "level": 2,
           "note": "Version control and one-command builds.",
           "projects": [
             "riscv-cpu",
@@ -950,7 +924,6 @@
         },
         {
           "name": "MATLAB",
-          "level": 2,
           "note": "Picked it up in the labs for MATH 1ZC3 (linear algebra).",
           "projects": []
         }

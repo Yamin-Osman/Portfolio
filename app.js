@@ -85,7 +85,6 @@ function showSkill(s) {
   const used = s.projects.filter(id => byId[id]).map(id => `<a href="#p-${esc(id)}">${esc(byId[id].title)}</a>`);
   $('#skill-card').innerHTML = `<div class="box"><span class="tag" style="background:${c}">${esc(s.group.toLowerCase())}</span>
     <h3>${esc(s.name)}</h3><p>${esc(s.note)}</p>
-    <div class="lvl"><span class="bar">${[1, 2, 3, 4].map(i => `<i style="${i <= s.level ? `background:${c}` : ''}"></i>`).join('')}</span>${esc(D.skillLevels[s.level - 1].toLowerCase())}</div>
     ${used.length ? `<div class="used">where I've used it: ${used.join(', ')}</div>` : ''}</div>`;
   document.querySelectorAll('#tree-svg .n').forEach(n => { n.classList.toggle('on', n.dataset.s === s.name); });
   document.querySelectorAll('#tree-svg .e').forEach(e => e.classList.toggle('on', e.dataset.s === s.name || (e.dataset.g === s.group && e.dataset.k === 'g')));
@@ -102,8 +101,8 @@ function initGraph() {
       const ang = a + step * (i + 1), x = R2 * Math.cos(ang), y = R2 * Math.sin(ang);
       const qx = (R1 + 36) * Math.cos(ang), qy = (R1 + 36) * Math.sin(ang);
       E += `<path class="e" stroke="${c}" data-s="${esc(it.name)}" data-g="${esc(g.group)}" d="M${gx},${gy} Q${qx},${qy} ${x},${y}"/>`;
-      const r = 2.5 + it.level * 1.5, deg = ang * 180 / Math.PI, left = Math.cos(ang) < 0;
-      N += `<g class="n" tabindex="0" role="button" aria-label="${esc(it.name)}, ${esc(D.skillLevels[it.level - 1])}" data-s="${esc(it.name)}" transform="translate(${x},${y})">
+      const r = 6.5, deg = ang * 180 / Math.PI, left = Math.cos(ang) < 0;
+      N += `<g class="n" tabindex="0" role="button" aria-label="${esc(it.name)}" data-s="${esc(it.name)}" transform="translate(${x},${y})">
         <circle class="ring" r="${r + 5}" stroke="${c}"/><circle class="star" r="${r}" fill="${c}" style="color:${c}"/>
         <text transform="rotate(${left ? deg + 180 : deg})" x="${left ? -(r + 8) : r + 8}" y="4" text-anchor="${left ? 'end' : 'start'}">${esc(it.name)}</text></g>`;
     });
@@ -116,7 +115,6 @@ function initGraph() {
   const fit = () => { const W = fig.clientWidth, H = fig.clientHeight; if (!W) return; view.k = Math.min(W, H) / (2 * (R2 + 138)); view.x = W / 2; view.y = H / 2; apply(); };
   fit(); const graphRO = new ResizeObserver(fit); graphRO.observe(fig);
   $('#families').innerHTML = groups.map(g => `<span><b style="background:${colorOf(g.group)}"></b>${esc(g.group.toLowerCase())}</span>`).join('');
-  $('#legend').innerHTML = D.skillLevels.map((l, i) => { const d = (2.5 + (i + 1) * 1.5) * 2; return `<span><b style="width:${d}px;height:${d}px"></b>${esc(l.toLowerCase())}</span>`; }).join('');
   $('#reset').onclick = fit;
   // pan, zoom, pinch
   const pts = new Map(); let moved = 0, last = null, pinch = null;
