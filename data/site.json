@@ -30,7 +30,7 @@
   "now": [
     {
       "project": "dib-port",
-      "text": "Porting the solar car's driver interface board from Arduino to ESP-IDF. The drivers, gear and lighting logic, control loop and CAN message logic are in, and 24 SIL tests pass in QEMU. I still have to finish the port before the boards get here in January, then we do HIL testing."
+      "text": "Porting the solar car's driver interface board from Arduino to ESP-IDF. My gear and lights code just got reviewed, so I'm making those changes now and then finishing the CAN part. The boards get here in January, and then we do HIL testing."
     },
     {
       "project": "riscv-cpu",
@@ -116,13 +116,15 @@
         {
           "h": "Gears and lights",
           "p": [
-            "The turn signals flash about 82 times a minute, because the race rules want it between 60 and 120. Hazards flash both sides at the same time, and the brake light works even if a turn signal is on. If both gear switches read on at once it just goes to neutral, and there's a strobe that flashes if the power board says there's a battery fault.",
-            "All of that runs in a FreeRTOS task every 20 ms. If one switch read fails it uses the last good one, so the hazards don't cut out because of one bad read."
+            "The gear selector is a 3-way switch, and the actual gear switching is all done in hardware. My code just reads which gear it's in, so we can send it over CAN and show D, N or R on the driver display. The only thing the software can do is stop the motors by setting the DAC to 0 V.",
+            "For the lights, the code turns on the left or right signal, both of them for hazards, the brake light when you're braking or using regen, and a strobe if there's a battery fault. The brake light also stays on if a turn signal is on.",
+            "All of that runs in a FreeRTOS task every 20 ms. If one switch read fails it uses the last good one, so the lights don't cut out because of one bad read.",
+            "The flashing is done in hardware too. I didn't know that when I started, so I wrote the flashing in the code. I also made it go to neutral if both gear inputs were on at once, which can't really happen with a 3-way switch. A teammate caught both when he reviewed my PR, so I'm taking them out."
           ]
         },
         {
           "h": "Testing it",
-          "p": "I wrote 24 SIL tests and they all pass. SIL is software in the loop, so the firmware runs in an emulator called QEMU instead of on a real ESP32. Whenever I found a bug I made a test for it. The most annoying one was the brake light turning off whenever a turn signal was on, that took me three tries to fix."
+          "p": "I wrote 24 SIL tests and they all pass. SIL is software in the loop, so the firmware runs in an emulator called QEMU instead of on a real ESP32. Whenever I found a bug I made a test for it. The most annoying one was the brake light turning off whenever a turn signal was on, that took me three tries to fix. The flashing and gear code is changing after the review though, so I have to go back over the tests for those."
         },
         {
           "h": "Problems I ran into",
@@ -133,7 +135,7 @@
         },
         {
           "h": "What's left",
-          "p": "The CAN message logic is done, but I still need to actually send and receive on the bus. After that it's pretty much waiting for the boards in January so I can start HIL testing on the real hardware."
+          "p": "First I have to make the changes from the review and fix a merge conflict so the gear and lights code can get merged. The CAN message logic is written, but I still need to actually send and receive on the bus. After that it's pretty much waiting for the boards in January so I can start HIL testing on the real hardware."
         }
       ],
       "links": [],
@@ -957,9 +959,9 @@
       "text": "I'm back! Finals are finally over, time to get back to work."
     },
     {
-      "date": "2026-12-11",
-      "project": "bms-can",
-      "text": "My BMS parser fix got reviewed and merged into the team's main branch."
+      "date": "2026-12-20",
+      "project": "dib-port",
+      "text": "Got my gear and lights PR reviewed. Turns out the flashing is done in hardware, so I get to delete that part."
     },
     {
       "date": "2026-12-11",
@@ -1000,6 +1002,11 @@
       "date": "2026-12-05",
       "project": "end-effector",
       "text": "Finished the exploded assembly drawing."
+    },
+    {
+      "date": "2026-12-06",
+      "project": "bms-can",
+      "text": "My BMS parser fix got reviewed and merged into the team's main branch."
     },
     {
       "date": "2026-12-04",
