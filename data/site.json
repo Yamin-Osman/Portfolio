@@ -527,6 +527,7 @@
             "Immediate generator, which pulls the number out of the instruction if there is one",
             "ALU, which does the math",
             "Data memory, for loads and stores",
+            "Load unit, which takes the word from memory and picks out the right part of it for the smaller loads like lb and lh",
             "Branch compare, which checks two registers and decides if we should jump",
             "Control unit, which looks at the opcode and tells everything else what to do"
           ],
@@ -557,7 +558,7 @@
           "h": "Running C on it",
           "p": [
             "The first C program it ran is a bubble sort. I gave it 42, -7, 100, 0 and 15, and it put them in the right order in memory. It took 163 clock cycles.",
-            "There's a tiny file called start.s that has to run before the C does, because nothing calls main for you when there's no operating system. It's in assembly, which is just the instructions written as words:",
+            "There's a tiny file called start.s that has to run before the C does, because nothing calls main for you when there's no operating system. It's written in assembly:",
             {
               "code": "_start:\n    li   sp, 0x400\n    jal  ra, main\n    ecall"
             },
