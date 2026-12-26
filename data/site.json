@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-24",
+  "updated": "2026-12-26",
   "person": {
     "name": "Yamin Osman",
     "role": "Embedded firmware and digital design",
@@ -34,7 +34,7 @@
     },
     {
       "project": "riscv-cpu",
-      "text": "It can run 27 of the 40 base instructions now, so pretty much all the math plus loads and stores. I'm working on branches next so it can do loops and ifs."
+      "text": "It can run 33 of the 40 base instructions now, and it just got branches so it can finally do loops. I'm working on jumps next so it can call functions."
     },
     {
       "project": "ewb-occupancy",
@@ -525,6 +525,7 @@
             "Immediate generator, which pulls the number out of the instruction if there is one",
             "ALU, which does the math",
             "Data memory, for loads and stores",
+            "Branch compare, which checks two registers and decides if we should jump",
             "Control unit, which looks at the opcode and tells everything else what to do"
           ],
           "figs": [
@@ -548,18 +549,19 @@
         },
         {
           "h": "Testing it",
-          "p": "All the testbenches check their own answers and either print PASSED or show me what failed, so I don't have to go through waveforms every time. The one for the CPU runs a 36-instruction program and checks the registers and memory at the end. There's 84 checks right now and make test runs all of them."
+          "p": "All the testbenches check their own answers and either print PASSED or show me what failed, so I don't have to go through waveforms every time. The one for the CPU runs a 36-instruction program and checks the registers and memory at the end, and there's another one that runs a loop. There's 103 checks right now and make test runs all of them."
         },
         {
           "h": "Problems I ran into",
           "p": [
             "Getting the instruction memory address right took me three tries. The address counts bytes but every slot is 4 bytes, so you have to divide by 4. The first time I didn't divide at all. Then I did, but I only kept 8 bits of the address before dividing, so address 256 went back to the first instruction. Now it uses bits 9 to 2 and there's a test for it.",
-            "Stores were the other one. I'd store a number, load it back and just get xxxxxxxx. The address was right and everything else was right, but I forgot to set mem_write for sw so it never actually got written."
+            "Stores were the other one. I'd store a number, load it back and just get xxxxxxxx. The address was right and everything else was right, but I forgot to set mem_write for sw so it never actually got written.",
+            "I also keep mixing up register numbers and register values. For branches I gave the compare block rs1 and rs2, which are just which registers to look at, when it needed the actual numbers inside them. I did the same thing with stores before that. All my tests still passed too, because none of them had a branch in it yet, but the compiler gave me a warning that it wanted 32 bits and only got 5."
           ]
         },
         {
           "h": "Where it's at",
-          "p": "27 of the 40 instructions work, so all the arithmetic, shifts and compares, plus every load and store. I'm doing branches next and then jumps, and after that it should be able to run an actual C program."
+          "p": "33 of the 40 instructions work, so all the arithmetic, shifts and compares, every load and store, and now all six branches. The first loop it ran added up 5 + 4 + 3 + 2 + 1 and got 15. I'm doing jumps next, and after that it should be able to run an actual C program."
         }
       ],
       "links": [
@@ -832,7 +834,7 @@
         },
         {
           "name": "RISC-V (RV32I)",
-          "note": "I can decode RV32I by hand, and the CPU I'm building runs 27 of the 40 base instructions.",
+          "note": "I can decode RV32I by hand, and the CPU I'm building runs 33 of the 40 base instructions.",
           "projects": [
             "riscv-cpu"
           ]
@@ -933,6 +935,11 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-25",
+      "project": "riscv-cpu",
+      "text": "Branches work, so my CPU can finally do loops!! That's 33 of the 40 instructions, doing jumps next."
+    },
     {
       "date": "2026-12-24",
       "project": "site",
