@@ -556,9 +556,27 @@
         {
           "h": "Running C on it",
           "p": [
-            "The first C program it ran is a bubble sort. My CPU can't read C though, it only knows instructions, so the RISC-V version of GCC turns the C into hex and then the CPU loads that like any other program.",
-            "I also had to write a tiny start file in assembly, because nothing calls main for you when there's no operating system. It sets up the stack, calls main, and stops the CPU when main is done.",
-            "I gave it 42, -7, 100, 0 and 15, and it put them in the right order in memory. It took 163 clock cycles."
+            "The first C program it ran is a bubble sort. I gave it 42, -7, 100, 0 and 15, and it put them in the right order in memory. It took 163 clock cycles.",
+            "There's a tiny file called start.s that has to run before the C does, because nothing calls main for you when there's no operating system. It's in assembly, which is just the instructions written as words:",
+            {
+              "code": "_start:\n    li   sp, 0x400\n    jal  ra, main\n    ecall"
+            },
+            "The first line sets up the stack, which is where functions save stuff like the address they have to go back to. Then it calls main, and when main is done the ecall stops the CPU.",
+            "My CPU can't read C though, it only knows instructions, so it takes three commands to get from those files to actually running it:"
+          ],
+          "steps": [
+            {
+              "t": "First, GCC turns the C into RISC-V instructions. It has to know a few things about my CPU, so -march=rv32i means only use the base instructions, and -nostdlib means there's no libraries like printf. Then -Ttext=0 puts the code at address 0, because that's where my CPU starts, and -Tbss=0x100 puts the list at 0x100 so I know where to look for it.",
+              "code": "riscv64-unknown-elf-gcc -march=rv32i -mabi=ilp32 -O1 -nostdlib -Ttext=0 -Tbss=0x100 -o sort.elf sw/start.s sw/sort.c"
+            },
+            {
+              "t": "That makes a .elf file, which is kind of like a .exe. It has a bunch of extra info that my CPU can't use, so this one pulls out just the instructions and saves them as hex.",
+              "code": "riscv64-unknown-elf-objcopy -O verilog --verilog-data-width=4 -j .text sort.elf tb/sort_test.hex"
+            },
+            {
+              "t": "Then I run it like any other test. The hex gets loaded into the instruction memory, and the CPU starts at address 0 and just goes.",
+              "code": "iverilog -o sim rtl/*.v tb/tb_sort.v && vvp sim"
+            }
           ]
         },
         {
@@ -949,7 +967,7 @@
     {
       "date": "2026-12-26",
       "project": "riscv-cpu",
-      "text": "My CPU just ran a real C program!! It sorted a list, and all 40 instructions work now too."
+      "text": "Finally ran my first C program on my CPU!!! It sorted a list of numbers and got it right. All 40 instructions work now too, so I'm really happy with this one."
     },
     {
       "date": "2026-12-25",

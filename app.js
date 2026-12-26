@@ -155,7 +155,8 @@ function openDetail(p) {
   ['#home', '#all-projects', '#all-log'].forEach(s => { $(s).hidden = true; });
   const d = $('#detail'); d.hidden = false;
   const fig = g => `<figure>${g.video ? `<video src="${esc(g.video)}" poster="${esc(g.poster || '')}" controls muted playsinline preload="none"></video>` : `<img src="${esc(g.src)}" alt="${esc(g.caption)}" loading="lazy">`}<figcaption>${esc(g.caption)}${g.pdf ? `. <a href="${esc(g.pdf)}" rel="noopener">Open the PDF</a>` : ''}</figcaption></figure>`;
-  const sec = s => `<h2>${esc(s.h)}</h2>${[].concat(s.p || []).map(t => `<p>${esc(t)}</p>`).join('')}${s.list ? `<ul>${s.list.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}${s.steps ? `<ol>${s.steps.map(i => `<li>${esc(i)}</li>`).join('')}</ol>` : ''}${(s.figs || []).map(fig).join('')}${s.code ? `<details><summary>${esc(s.code.label)}</summary><pre><code>${esc(s.code.text)}</code></pre></details>` : ''}`;
+  const pre = c => `<pre class="cmd"><code>${esc(c)}</code></pre>`;
+  const sec = s => `<h2>${esc(s.h)}</h2>${[].concat(s.p || []).map(t => t.code ? pre(t.code) : `<p>${esc(t)}</p>`).join('')}${s.list ? `<ul>${s.list.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : ''}${s.steps ? `<ol>${s.steps.map(i => i.code ? `<li>${esc(i.t)}${pre(i.code)}</li>` : `<li>${esc(i)}</li>`).join('')}</ol>` : ''}${(s.figs || []).map(fig).join('')}${s.code ? `<details><summary>${esc(s.code.label)}</summary><pre><code>${esc(s.code.text)}</code></pre></details>` : ''}`;
   const meta = [catName[p.category], p.course, p.dates, p.status].filter(Boolean).map(x => esc(String(x).toLowerCase())).join(' · ');
   d.innerHTML = `<a class="back" href="#projects">← all projects</a>
     <h1>${esc(p.title)}</h1><p class="meta">${meta}</p>

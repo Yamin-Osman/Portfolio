@@ -166,3 +166,4 @@ figure img{border-color:rgba(255,255,255,.18)}
   border:1px solid var(--rule);color:var(--muted);font:12px var(--mono);opacity:0;transition:opacity .25s;pointer-events:none}
 .zoom-hint.show{opacity:1}
 @media(hover:none){.zoom-hint{display:none}}
+pre.cmd{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 14px}
