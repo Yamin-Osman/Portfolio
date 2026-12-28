@@ -953,10 +953,11 @@
           ]
         },
         {
-          "name": "Sensors and IMUs",
-          "note": "Calibrating and filtering an MPU6050.",
+          "name": "Sensors",
+          "note": "Calibrating and filtering a motion sensor for my glove, and counting people with distance sensors.",
           "projects": [
-            "gesture-glove"
+            "gesture-glove",
+            "ewb-occupancy"
           ]
         },
         {
@@ -964,13 +965,6 @@
           "note": "Where I drew the lighting controller.",
           "projects": [
             "lighting"
-          ]
-        },
-        {
-          "name": "Time-of-flight sensors",
-          "note": "Planning a people counter with two VL53L0Xs.",
-          "projects": [
-            "ewb-occupancy"
           ]
         }
       ]
