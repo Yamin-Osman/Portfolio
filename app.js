@@ -23,8 +23,8 @@ function init() {
   stars();
   $('#about').innerHTML = P.about.map(t => `<p>${esc(t)}</p>`).join('')
     + `<p class="status"><i></i>${esc(P.status)}</p>`
-    + `<p>What I'm working on right now:</p><ul class="now">${D.now.map(n => `<li><a href="#p-${esc(n.project)}">${esc(byId[n.project]?.title || n.project)}</a>. ${esc(n.text)}</li>`).join('')}</ul>`
-    + `<p>Best way to reach me is email (${link('Email')}). I'm also on ${link('GitHub')} and ${link('LinkedIn')}.</p>`;
+    + `<p class="btns">${[...P.links].reverse().map(l => `<a class="btn" href="${esc(l.url)}" rel="noopener">${esc(l.label)}</a>`).join('')}</p>`
+    + `<p>What I'm working on right now:</p><ul class="now">${D.now.map(n => `<li><a href="#p-${esc(n.project)}">${esc(byId[n.project]?.title || n.project)}</a>. ${esc(n.text)}</li>`).join('')}</ul>`;
   $('#foot').innerHTML = `<p>last updated ${esc(fmtDate(D.updated).toLowerCase())}. thanks for stopping by.</p><p>${link('Email')} / ${link('GitHub')} / ${link('LinkedIn')}</p>`;
   renderFilters(); renderProjects(); renderNotes(); renderTeaser(); initGraph();
   window.addEventListener('hashchange', route); route();
@@ -44,8 +44,12 @@ function renderProjects() {
     <span class="cat"><span>${esc(catName[p.category].toLowerCase())}</span>${p.status === 'In progress' ? '<span class="live">in progress</span>' : ''}</span></a>`).join('');
 }
 function renderTeaser() {
-  $('#go-projects').innerHTML = `<div><h2>stuff I've built:</h2><p>${D.projects.length} projects so far. Click here to see how I made each one and what went wrong along the way.</p><span class="more">see all the projects →</span></div>
-    <div class="peek">${(D.featured || []).map(id => byId[id]).filter(p => p?.thumb).map(p => `<img src="${esc(p.thumb)}" alt="${esc(p.title)}">`).join('')}</div>`;
+  const top = (D.featured || []).map(id => byId[id]).filter(Boolean), rest = D.projects.filter(p => !top.includes(p));
+  const quick = p => p.quick ? `<ul>${p.quick.slice(0, 3).map(q => `<li>${esc(q)}</li>`).join('')}</ul>` : '';
+  $('#top3').innerHTML = top.map(p => `<a class="pj" href="#p-${esc(p.id)}">${p.thumb ? `<img src="${esc(p.thumb)}" alt="">` : ''}
+    <span class="pt">${esc(p.title)}</span><p>${esc(p.summary)}</p>${quick(p)}<span class="more">how I made it →</span></a>`).join('');
+  $('#rest').innerHTML = rest.map(p => `<a class="mini" href="#p-${esc(p.id)}">${p.thumb ? `<img src="${esc(p.thumb)}" alt="" loading="lazy">` : ''}
+    <span><b>${esc(p.title)}</b><small>${esc(p.summary)}</small></span></a>`).join('');
 }
 function renderNotes() {
   const items = D.log.map(l => {
@@ -162,6 +166,7 @@ function openDetail(p) {
     <h1>${esc(p.title)}</h1><p class="meta">${meta}</p>
     <p class="lead">${esc(p.summary)}</p>
     <div class="mine"><b>My part</b>${esc(p.role)}</div>
+    ${p.quick ? `<div class="mine quick"><b>The quick version</b><ul>${p.quick.map(q => `<li>${esc(q)}</li>`).join('')}</ul></div>` : ''}
     ${p.sections.map(sec).join('')}
     ${p.roadmap ? `<h2>The whole roadmap</h2><ul class="road">${p.roadmap.map(r => `<li class="${r.done ? 'done' : ''}">${esc(r.stage)}${r.used?.length ? `<span class="srcs">used: ${r.used.map(u => u.url ? `<a href="${esc(u.url)}" rel="noopener">${esc(u.label)}</a>` : esc(u.label)).join(', ')}</span>` : ''}</li>`).join('')}</ul>` : ''}
     ${(p.gallery || []).map(fig).join('')}

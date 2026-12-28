@@ -21,7 +21,8 @@ Almost every change is an edit to **`data/site.json`**. Commit and push, and Git
 | --- | --- |
 | Log progress on a project | Add an entry to the top of `log` (`date` as `YYYY-MM-DD` or `YYYY-MM`, `project` id, one-line `text`) |
 | Change the "Right now" lines | `now` |
-| Choose the three pictures in the homepage's project box | `featured`: a list of project ids |
+| Choose the three big projects on the homepage | `featured`: a list of project ids |
+| Change a project's short bullets | `quick` on that project: a list of lines, the homepage shows the first three |
 | Add a project | Add an object to `projects`: `id`, `category` (`solar`, `coursework`, `ewb` or `personal`), `title`, `dates`, `status`, `summary`, `role`, `tags`, `sections` |
 | Tick off a RISC-V stage | Set `done: true` on that item in the project's `roadmap` |
 | List what I used for a stage | Add `used` to that `roadmap` item: a list of `label` and `url` |
