@@ -717,64 +717,6 @@
       ]
     },
     {
-      "id": "esp32-sil",
-      "category": "personal",
-      "title": "ESP32 test rig",
-      "dates": "Nov 2026",
-      "status": "Done",
-      "summary": "Tests ESP32 firmware on my laptop with nothing plugged in. It's what the solar car testing grew out of.",
-      "role": "Solo. I built it as a proof of concept for testing the solar car's DIB.",
-      "tags": [
-        "ESP-IDF",
-        "FreeRTOS",
-        "QEMU",
-        "pytest-embedded"
-      ],
-      "sections": [
-        {
-          "h": "Why",
-          "p": "On the solar car we couldn't test the DIB firmware without the actual hardware. I wanted something where you just run it and it tells you if the code still works."
-        },
-        {
-          "h": "How it works",
-          "p": [
-            "QEMU is an emulator, so it pretends to be an ESP32 and the firmware runs on it like it would on a real one. The firmware I made for this is really small, it's one FreeRTOS task reading commands over UART. You send it IN 1 and it sends back OUT 0, you send IN 0 and you get OUT 1, and anything else gives you an error.",
-            "Then a Python script (pytest-embedded) starts it up, sends it stuff over the emulated serial port and checks what comes back."
-          ],
-          "figs": [
-            {
-              "src": "assets/sil/how_it_works.png",
-              "caption": "One test"
-            }
-          ]
-        },
-        {
-          "h": "Does it catch anything?",
-          "p": "There's three tests and they all pass. I also broke the firmware on purpose to make sure they'd fail, and they did."
-        },
-        {
-          "h": "Where I used it",
-          "p": "This is what I started from for testing the DIB, which has 24 tests running in QEMU now."
-        }
-      ],
-      "links": [
-        {
-          "label": "Code on GitHub",
-          "url": "https://github.com/Yamin-Osman/esp32-qemu-sil"
-        },
-        {
-          "label": "See it used on the driver interface board",
-          "url": "#p-dib-port"
-        }
-      ],
-      "thumb": "assets/sil/how_it_works.png",
-      "quick": [
-        "Runs the firmware in an emulator, so you don't need the board",
-        "Three tests that pass, and fail when I break the code on purpose",
-        "Turned into the 24 tests on the driver interface board"
-      ]
-    },
-    {
       "id": "lighting",
       "category": "solar",
       "title": "12 V lighting controller",
@@ -853,15 +795,13 @@
           "name": "ESP-IDF",
           "note": "SPI master, GPIO config, Kconfig, idf.py.",
           "projects": [
-            "dib-port",
-            "esp32-sil"
+            "dib-port"
           ]
         },
         {
           "name": "FreeRTOS",
           "note": "Tasks and non-blocking I/O, still learning the rest.",
           "projects": [
-            "esp32-sil",
             "dib-port"
           ]
         },
@@ -889,16 +829,13 @@
           "name": "QEMU SIL",
           "note": "Running ESP32 firmware with no hardware plugged in.",
           "projects": [
-            "esp32-sil",
             "dib-port"
           ]
         },
         {
           "name": "pytest-embedded",
           "note": "Automated tests over an emulated serial port.",
-          "projects": [
-            "esp32-sil"
-          ]
+          "projects": []
         },
         {
           "name": "Boundary testing",
@@ -995,16 +932,14 @@
           "name": "Python",
           "note": "Robot control, file handling and test scripts.",
           "projects": [
-            "end-effector",
-            "esp32-sil"
+            "end-effector"
           ]
         },
         {
           "name": "Git and Make",
           "note": "Version control and one-command builds.",
           "projects": [
-            "riscv-cpu",
-            "esp32-sil"
+            "riscv-cpu"
           ]
         },
         {
@@ -1115,11 +1050,6 @@
       "date": "2026-12",
       "project": "riscv-cpu",
       "text": "Counter and ALU passing their testbenches."
-    },
-    {
-      "date": "2026-11-23",
-      "project": "esp32-sil",
-      "text": "SIL rig works. Tests pass in QEMU and fail when I break things."
     },
     {
       "date": "2026-11",
