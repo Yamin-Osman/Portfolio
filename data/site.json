@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28",
+  "updated": "2026-12-31",
   "person": {
     "name": "Yamin Osman",
     "role": "Embedded firmware and digital design",
@@ -31,7 +31,7 @@
   "now": [
     {
       "project": "dib-port",
-      "text": "Fixing what came up in my code review, then finishing the CAN part. The boards get here in January, so then I finally get to test on real hardware."
+      "text": "Getting my gear and lights code merged, then finishing the CAN part. The boards get here in January, so then I finally get to test on real hardware."
     },
     {
       "project": "riscv-cpu",
@@ -72,7 +72,7 @@
       "title": "Solar car driver interface board",
       "dates": "Nov 2026 – present",
       "status": "In progress",
-      "summary": "This is the board that reads everything the driver touches. I'm moving its firmware from Arduino to ESP-IDF, and it's passing 24 tests before the new boards even show up.",
+      "summary": "This is the board that reads everything the driver touches. I'm moving its firmware from Arduino to ESP-IDF, and it's passing 20 tests before the new boards even show up.",
       "role": "I'm the firmware architect for the port and I'm in charge of testing it, so SIL first and then HIL once we have the boards.",
       "tags": [
         "ESP-IDF",
@@ -120,12 +120,12 @@
             "The gear selector is a 3-way switch, and the actual gear switching is all done in hardware. My code just reads which gear it's in, so we can send it over CAN and show D, N or R on the driver display. The only thing the software can do is stop the motors by setting the DAC to 0 V.",
             "For the lights, the code turns on the left or right signal, both of them for hazards, the brake light when you're braking or using regen, and a strobe if there's a battery fault. The brake light also stays on if a turn signal is on.",
             "All of that runs in a FreeRTOS task every 20 ms. If one switch read fails it uses the last good one, so the lights don't cut out because of one bad read.",
-            "The flashing is done in hardware too. I didn't know that when I started, so I wrote the flashing in the code. I also made it go to neutral if both gear inputs were on at once, which can't really happen with a 3-way switch. A teammate caught both when he reviewed my PR, so I'm taking them out."
+            "The flashing is done in hardware too. I didn't know that when I started, so I wrote the flashing in the code. I also made it go to neutral if both gear inputs were on at once, which can't really happen with a 3-way switch. A teammate caught both when he reviewed my PR, so I took them out."
           ]
         },
         {
           "h": "Testing it",
-          "p": "I wrote 24 SIL tests and they all pass. SIL is software in the loop, so the firmware runs in an emulator called QEMU instead of on a real ESP32. Whenever I found a bug I made a test for it. The most annoying one was the brake light turning off whenever a turn signal was on, that took me three tries to fix. The flashing and gear code is changing after the review though, so I have to go back over the tests for those."
+          "p": "I have 20 SIL tests and they all pass. SIL is software in the loop, so the firmware runs in an emulator called QEMU instead of on a real ESP32. Whenever I found a bug I made a test for it. The most annoying one was the brake light turning off whenever a turn signal was on, that took me three tries to fix. It used to be 24, but four of them were checking the flashing and the gear case I took out after the review, so those went too."
         },
         {
           "h": "Problems I ran into",
@@ -136,7 +136,7 @@
         },
         {
           "h": "What's left",
-          "p": "First I have to make the changes from the review and fix a merge conflict so the gear and lights code can get merged. The CAN message logic is written, but I still need to actually send and receive on the bus. After that it's pretty much waiting for the boards in January so I can start HIL testing on the real hardware."
+          "p": "I made the changes from the review and fixed the merge conflict, so now the gear and lights code is waiting to get merged. I also have to sort out a build error that showed up once it was combined with the new motor code. The CAN message logic is written, but I still need to actually send and receive on the bus. After that it's pretty much waiting for the boards in January so I can start HIL testing on the real hardware."
         }
       ],
       "links": [],
@@ -145,7 +145,7 @@
         "Mapped all 21 signals on the ESP32 from the schematics",
         "Wrote the DAC and GPIO expander drivers and ported the ADC one",
         "Found a bit in the wrong place that made the ADC ignore every setting we sent it",
-        "Wrote 24 SIL tests that run on a laptop, all passing",
+        "20 SIL tests that run on a laptop, all passing",
         "Not on real hardware yet, that starts in January"
       ]
     },
@@ -951,6 +951,11 @@
     }
   ],
   "log": [
+    {
+      "date": "2026-12-31",
+      "project": "dib-port",
+      "text": "Made the changes from my code review. Turns out the flashing is done in hardware, so I got to delete a bunch of code. 20 tests passing."
+    },
     {
       "date": "2026-12-26",
       "project": "riscv-cpu",
